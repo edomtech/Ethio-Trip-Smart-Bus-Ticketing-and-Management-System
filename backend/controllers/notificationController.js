@@ -168,10 +168,18 @@ const sendTicketEmailToPassenger = async (req, res, next) => {
 
     const result = await emailService.sendTicketEmail(targetEmail, primaryTicket, booking);
 
+    if (!result.sent) {
+      return res.status(502).json({
+        success: false,
+        message: result.error || 'Failed to send ticket email to passenger.',
+        sent: false,
+      });
+    }
+
     res.json({
       success: true,
-      message: result.sent ? `Ticket sent to ${targetEmail}` : 'Ticket email created (SMTP notice)',
-      sent: result.sent,
+      message: `Ticket sent to ${targetEmail}`,
+      sent: true,
     });
   } catch (err) {
     next(err);

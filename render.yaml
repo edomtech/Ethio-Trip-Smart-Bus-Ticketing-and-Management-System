@@ -21,6 +21,8 @@ services:
         value: 7d
       - key: FRONTEND_URL
         sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
       - key: CHAPA_SECRET_KEY
         sync: false
       - key: GEMINI_API_KEY
@@ -39,13 +41,13 @@ services:
         value: "false"
       - key: EMAIL_FROM
         sync: false
+      - key: EMAIL_FROM_NAME
+        value: Ethio Trip
       # Render FREE web services block outbound SMTP ports 25/465/587, so
       # Gmail SMTP can never deliver from this instance. Set an HTTP email API
-      # key instead (any one of these) and mail is sent over HTTPS.
+      # key instead (Brevo API key) and mail is sent over HTTPS.
       - key: EMAIL_PROVIDER
-        value: resend
-      - key: RESEND_API_KEY
-        sync: false
+        value: brevo
       - key: BREVO_API_KEY
         sync: false
       - key: SENDGRID_API_KEY

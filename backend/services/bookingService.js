@@ -148,7 +148,7 @@ const checkAndExpirePendingBookings = async () => {
           companyId: booking.companyId,
           type: 'booking',
           title: 'Booking Auto-Cancelled (Unpaid Reservation)',
-          message: `Your booking ${booking.ticketNumber} was automatically cancelled because payment was not completed within 1 hour or before departure time. Your reserved seat(s) have been released.`,
+          message: `Your booking ${booking.ticketNumber} was automatically cancelled because payment was not completed within the 15-minute hold window or before departure time. Your reserved seat(s) have been released.`,
         }).catch(() => {});
       }
     }
@@ -309,7 +309,7 @@ const createBooking = async (bookingData, authenticatedUser) => {
 
   const totalPrice = Math.max(0, baseFare - discountAmount);
 
-  const holdMinutes = parseInt(process.env.SEAT_HOLD_MINUTES || '60', 10);
+  const holdMinutes = parseInt(process.env.SEAT_HOLD_MINUTES || '15', 10);
   let expiresAt = new Date(Date.now() + holdMinutes * 60 * 1000);
 
   const outboundDeparture = getScheduleDepartureDate(outboundSchedule);

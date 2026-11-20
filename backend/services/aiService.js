@@ -6,7 +6,6 @@ const { getPassengerDbContext } = require('./passengerContextService');
 
 dotenv.config();
 
-
 const hasValidGeminiKey = (key) => {
   if (!key || typeof key !== 'string') return false;
   const trimmed = key.trim();
@@ -31,50 +30,49 @@ try {
   console.warn('[AIService] Gemini SDK initialization note:', e.message);
 }
 
-
 const CITY_MAP = {
   'addis ababa': 'Addis Ababa',
   'addis': 'Addis Ababa',
-  'áŠ á‹²áˆµ áŠ á‰ á‰£': 'Addis Ababa',
-  'áŠ á‹²áˆµ': 'Addis Ababa',
+  'አዲስ አበባ': 'Addis Ababa',
+  'አዲስ': 'Addis Ababa',
   'finfinne': 'Addis Ababa',
   'bahir dar': 'Bahir Dar',
   'bahirdar': 'Bahir Dar',
-  'á‰£áˆ…áˆ­ á‹³áˆ­': 'Bahir Dar',
-  'á‰£áˆ…áˆ­á‹³áˆ­': 'Bahir Dar',
+  'ባህር ዳር': 'Bahir Dar',
+  'ባህርዳር': 'Bahir Dar',
+  'ባሕር ዳር': 'Bahir Dar',
   'hawassa': 'Hawassa',
   'awassa': 'Hawassa',
-  'áˆ€á‹‹áˆ³': 'Hawassa',
-  'áˆá‹‹áˆ³': 'Hawassa',
+  'ሀዋሳ': 'Hawassa',
+  'ሐዋሳ': 'Hawassa',
   'gondar': 'Gondar',
   'gonder': 'Gondar',
-  'áŒŽáŠ•á‹°áˆ­': 'Gondar',
+  'ጎንደር': 'Gondar',
   'mekelle': 'Mekelle',
   'mekele': 'Mekelle',
-  'áˆ˜á‰€áˆŒ': 'Mekelle',
-  'áˆ˜á‰áˆˆ': 'Mekelle',
+  'መቀሌ': 'Mekelle',
+  'መቐለ': 'Mekelle',
   'dire dawa': 'Dire Dawa',
   'diredawa': 'Dire Dawa',
-  'á‹µáˆ¬á‹³á‹‹': 'Dire Dawa',
-  'á‹µáˆ¬ á‹³á‹‹': 'Dire Dawa',
+  'ድሬዳዋ': 'Dire Dawa',
+  'ድሬ ዳዋ': 'Dire Dawa',
   'jimma': 'Jimma',
-  'áŒ…áˆ›': 'Jimma',
+  'ጅማ': 'Jimma',
   'dessie': 'Dessie',
-  'á‹°áˆ´': 'Dessie',
+  'ደሴ': 'Dessie',
   'harar': 'Harar',
-  'áˆáˆ¨áˆ­': 'Harar',
+  'ሐረር': 'Harar',
   'adama': 'Adama',
   'nazret': 'Adama',
   'nazareth': 'Adama',
-  'áŠ á‹³áˆ›': 'Adama',
-  'áŠ“á‹áˆ¬á‰µ': 'Adama',
+  'አዳማ': 'Adama',
+  'ናዝሬት': 'Adama',
   'arba minch': 'Arba Minch',
   'arbaminch': 'Arba Minch',
-  'áŠ áˆ­á‰£ áˆáŠ•áŒ­': 'Arba Minch',
+  'አርባ ምንጭ': 'Arba Minch',
   'jijiga': 'Jijiga',
-  'áŒ…áŒ…áŒ‹': 'Jijiga',
+  'ጅጅጋ': 'Jijiga',
 };
-
 
 const formatDate = (dateObj) => {
   const y = dateObj.getFullYear();
@@ -83,13 +81,12 @@ const formatDate = (dateObj) => {
   return `${y}-${m}-${d}`;
 };
 
-
 const extractSearchParameters = (text) => {
   const lower = text.toLowerCase();
   let origin = null;
   let destination = null;
 
-  const amharicMatch = text.match(/áŠ¨\s*([^\s]+(?:\s+[^\s]+)?)\s*á‹ˆá‹°\s*([^\s]+(?:\s+[^\s]+)?)/i);
+  const amharicMatch = text.match(/(?:ከ|áŠ¨)\s*([^\s]+(?:\s+[^\s]+)?)\s*(?:ወደ|á‹ˆá‹°)\s*([^\s]+(?:\s+[^\s]+)?)/i);
   if (amharicMatch) {
     const rawFrom = amharicMatch[1].trim().toLowerCase();
     const rawTo = amharicMatch[2].trim().toLowerCase();
@@ -122,7 +119,7 @@ const extractSearchParameters = (text) => {
       origin = matchedCities[0];
       destination = matchedCities[1];
     } else if (matchedCities.length === 1) {
-      if (lower.includes('to ') || lower.includes('á‹ˆá‹° ')) {
+      if (lower.includes('to ') || lower.includes('ወደ') || lower.includes('á‹ˆá‹° ')) {
         destination = matchedCities[0];
       } else {
         origin = matchedCities[0];
@@ -131,11 +128,11 @@ const extractSearchParameters = (text) => {
   }
 
   let date = formatDate(new Date());
-  if (lower.includes('tomorrow') || lower.includes('áŠáŒˆ')) {
+  if (lower.includes('tomorrow') || lower.includes('ነገ') || lower.includes('áŠ áŒˆ')) {
     const tom = new Date();
     tom.setDate(tom.getDate() + 1);
     date = formatDate(tom);
-  } else if (lower.includes('day after tomorrow') || lower.includes('áŠ¨áŠáŒˆ á‹ˆá‹²á‹«')) {
+  } else if (lower.includes('day after tomorrow') || lower.includes('ከነገ ወዲያ') || lower.includes('áŠ¨áŠ áŒˆ á‹ˆá‹²á‹«')) {
     const dat = new Date();
     dat.setDate(dat.getDate() + 2);
     date = formatDate(dat);
@@ -147,14 +144,13 @@ const extractSearchParameters = (text) => {
   }
 
   let passengers = 1;
-  const paxMatch = text.match(/(\d+)\s*(?:passenger|passengers|seats|people|áˆ°á‹|á‹ˆáŠ•á‰ áˆ­)/i);
+  const paxMatch = text.match(/(\d+)\s*(?:passenger|passengers|seats|people|ሰው|ወንበር|ተሳፋሪ|áˆ°á‹ |á‹ˆáŠ•á‰ áˆ­)/i);
   if (paxMatch) {
     passengers = Math.max(1, Math.min(10, parseInt(paxMatch[1], 10)));
   }
 
   return { origin, destination, date, passengers };
 };
-
 
 const askAssistant = async (prompt, conversationHistory = [], authenticatedUser = null) => {
   if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
@@ -178,7 +174,7 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
 
   if (restrictedKeywords.some((kw) => lower.includes(kw))) {
     const reply = isAmharic
-      ? 'á‹­á‰…áˆ­á‰³á£ áŠ¥áŠ” á‹¨á‰°áŒ“á‹¦á‰½ áˆ¨á‹³á‰µ á‰¥á‰» áŠáŠá¢ á‹¨áŠ áˆµá‰°á‹³á‹³áˆªá£ á‹¨áŠ©á‰£áŠ•á‹« áˆ°áˆ«á‰°áŠ› á‹ˆá‹­áˆ á‹¨áŠ áˆµá‰°áŠ“áŒ‹áŒ… (Conductor) áˆµáˆ«á‹Žá‰½áŠ• áˆ›áŠ¨áŠ“á‹ˆáŠ• áŠ áˆá‰½áˆáˆá¢ áŠ á‹á‰¶á‰¡áˆµ áˆˆáˆ˜áˆáˆˆáŒá£ á‰µáŠ¬á‰µ áˆˆáˆ˜á‹«á‹ á‹ˆá‹­áˆ á‹¨áŠ­áá‹« áˆ˜áˆ˜áˆªá‹«á‹Žá‰½áŠ• áˆˆáˆ˜áŒ á‹¨á‰… áˆáˆ¨á‹³á‹Ž áŠ¥á‰½áˆ‹áˆˆáˆá¢'
+      ? 'ይቅርታ፤ እኔ የተጓዦች ረዳት ብቻ ነኝ። የአስተዳዳሪ፣ የኩባንያ ሠራተኛ ወይም የአስተናጋጅ (Conductor) ሥራዎችን ማከናወን አልችልም። አውቶቡስ ለመፈለግ፣ ቲኬት ለመያዝ ወይም የክፍያ መመሪያዎችን ለመጠየቅ ልረዳዎ እችላለሁ።'
       : 'I am strictly authorized to provide passenger travel services only (such as searching bus schedules, checking seat availability, booking guidance, and payment instructions). I cannot perform administrative, conductor, or staff management operations.';
     return {
       reply,
@@ -187,7 +183,6 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     };
   }
 
-  
   const outOfScopePatterns = [
     /\b(write\s+(?:a\s+)?(?:code|program|python|javascript|script|essay|story|poem|song|recipe))\b/i,
     /\b(python|javascript|typescript|c\+\+|java\b|html|css|sql|function\s*\(|def\s+[a-z_])/i,
@@ -214,11 +209,16 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     lower.includes('zemen') ||
     lower.includes('abay') ||
     lower.includes('habesha') ||
+    lower.includes('አውቶቡስ') ||
+    lower.includes('ትኬት') ||
+    lower.includes('ጉዞ') ||
+    lower.includes('ክፍያ') ||
+    lower.includes('ወንበር') ||
     Object.keys(CITY_MAP).some((city) => lower.includes(city));
 
   if (!hasTransitKeyword && outOfScopePatterns.some((pattern) => pattern.test(lower))) {
     const reply = isAmharic
-      ? 'á‹­á‰…áˆ­á‰³á£ áŠ¥áŠ” á‹¨áŠ¢á‰µá‹® á‰µáˆªá• (Ethio Trip) á‹¨áŠ á‹á‰¶á‰¡áˆµ á‰µáŠ¬á‰µ áŠ áŒˆáˆáŒáˆŽá‰µ áˆ¨á‹³á‰µ á‰¥á‰» áŠáŠá¢ áŠ áŒ á‰ƒáˆ‹á‹­ áŠ¥á‹á‰€á‰µá£ á‹¨áŠ®á‹²áŠ•áŒ á‹ˆá‹­áˆ áŠ¨áŠ¢á‰µá‹® á‰µáˆªá• á‹áŒª á‹«áˆ‰ áŒ¥á‹«á‰„á‹Žá‰½áŠ• áˆ˜áˆ˜áˆˆáˆµ áŠ áˆá‰½áˆáˆá¢ áˆµáˆˆ áŠ á‹á‰¶á‰¡áˆµ áŒ‰á‹žá£ á‰µáŠ¬á‰µ á‹ˆá‹­áˆ áŠ­áá‹« áŒ¥á‹«á‰„ áŠ«áˆˆá‹Žá‰µ á‰ á‹°áˆµá‰³ áŠ¥áˆ¨á‹³á‹Žá‰³áˆˆáˆ!'
+      ? 'ይቅርታ፤ እኔ የኢትዮ ትሪፕ (Ethio Trip) የአውቶቡስ ትኬት አገልግሎት ረዳት ብቻ ነኝ። አጠቃላይ ዕውቀት፣ የኮዲንግ ወይም ከኢትዮ ትሪፕ ውጪ ያሉ ጥያቄዎችን መመለስ አልችልም። ስለ አውቶቡስ ጉዞ፣ ትኬት ወይም ክፍያ ጥያቄ ካለዎት በደስታ እረዳዎታለሁ!'
       : 'I am exclusively the Ethio Trip Passenger Assistant. I can only assist with Ethiopian intercity bus travel, schedules, seat bookings, routes, fares, and payments on the Ethio Trip platform.';
     return {
       reply,
@@ -242,12 +242,12 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     lower.includes('book this for me') ||
     lower.includes('reserve for me') ||
     lower.includes('create booking for me') ||
-    lower.includes('á‰µáŠ¬á‰µ á‰áˆ¨áŒ¥áˆáŠ') ||
-    lower.includes('áˆ˜á‹áŒá‰¥áˆáŠ');
+    query.includes('ትኬት ቁረጥልኝ') ||
+    query.includes('መዝግብልኝ');
 
   if (isDirectDbOrAutoWrite) {
     const reply = isAmharic
-      ? 'áŠ¥áŠ” á‰ á‰€áŒ¥á‰³ á‹¨á‹³á‰³á‰¤á‹ (Database) á‰µá‹•á‹›á‹žá‰½áŠ• áˆ›áŠ¨áŠ“á‹ˆáŠ• á‹ˆá‹­áˆ á‰µáŠ¬á‰¶á‰½áŠ• á‰ á‰€áŒ¥á‰³ áˆ˜á‰áˆ¨áŒ¥ áŠ áˆá‰½áˆáˆá¢ áˆˆá‹°áˆ…áŠ•áŠá‰µá‹Ž áˆ²á‰£áˆ á‹¨áˆ˜á‰€áˆ˜áŒ« áˆáˆ­áŒ« áŠ¥áŠ“ áŠ­áá‹« á‹¨áˆšáŠ¨áŠ“á‹ˆáŠá‹ áŠ¥áˆ­áˆµá‹Ž á‰ á‰€áŒ¥á‰³ á‰ áˆµáˆ­á‹“á‰± á‹¨ááˆˆáŒ‹ áŒˆáŒ½ áˆ‹á‹­ á‹ˆáŠ•á‰ áˆ­ áˆ˜áˆ­áŒ á‹ á‰ á‰»á“ (Chapa) á‹ˆá‹­áˆ á‰ á‰´áˆŒá‰¥áˆ­/áˆ²á‰¢áŠ¢ á‰¥áˆ­ á‹°áˆ¨áˆ°áŠ á‰ áˆ˜áŒ«áŠ• á‰¥á‰» áŠá‹á¢'
+      ? 'እኔ በቀጥታ የዳታቤዝ (Database) ትዕዛዞችን ማከናወን ወይም ትኬቶችን በቀጥታ መቁረጥ አልችልም። ለደህንነትዎ ሲባል የመቀመጫ ምርጫ እና ክፍያ የሚከናወነው እርስዎ በቀጥታ በስርዓቱ የፍለጋ ገጽ ላይ ወንበር መርጠው በቻፓ (Chapa) ክፍያ በመፈጸም ብቻ ነው።'
       : 'For your security and data integrity, I do not have direct database access and cannot create or modify bookings directly. All seat selections and payments must be completed through the official Ethio Trip interface by choosing your seats on the interactive bus layout!';
     return {
       reply,
@@ -266,13 +266,13 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     lower.includes('cancel booking') ||
     lower.includes('cancel my') ||
     lower.includes('request refund') ||
-    lower.includes('á‰µáŠ¬á‰µ áˆ˜á‹«á‹ áŠ¥áˆáˆáŒ‹áˆˆáˆ') ||
-    lower.includes('á‰µáŠ¬á‰´') ||
-    lower.includes('á‰¦á‰³ áˆ›áˆµá‹«á‹ áŠ¥áˆáˆáŒ‹áˆˆáˆ');
+    query.includes('ትኬት መያዝ እፈልጋለሁ') ||
+    query.includes('ትኬቴ') ||
+    query.includes('ቦታ ማስያዝ እፈልጋለሁ');
 
   if (!isLoggedIn && isPersonalBookingAction) {
     const reply = isAmharic
-      ? 'á‰ áŠ¢á‰µá‹® á‰µáˆªá• (Ethio Trip) á‰µáŠ¬á‰µ áˆˆáˆ˜á‹«á‹á£ á‹¨á‰°á‹«á‹™ á‰µáŠ¬á‰¶á‰½áŠ• áˆˆáˆ›á‹¨á‰µ á‹ˆá‹­áˆ áŠ­áá‹« áˆˆáˆ˜áˆáŒ¸áˆ áŠ áˆµá‰€á‹µáˆ˜á‹ á‹ˆá‹° á‰°áŒ“á‹¥ áˆ˜áˆˆá‹«á‹Ž áˆ˜áŒá‰£á‰µ (Login áˆ›á‹µáˆ¨áŒ) áŠ áˆˆá‰¥á‹Žá‰µá¢ áŠ¥á‰£áŠ­á‹Ž áˆ˜áŒ€áˆ˜áˆªá‹« á‹ˆá‹° áˆ˜áˆˆá‹«á‹Ž á‹­áŒá‰¡ á‹ˆá‹­áˆ áŠ á‹²áˆµ á‹­áˆ˜á‹áŒˆá‰¡á¤ áŠ¨á‹šá‹«áˆ á‹¨áˆšáˆáˆáŒ‰á‰µáŠ• áŠ á‹á‰¶á‰¡áˆµ áŠ¥áŠ“ á‹ˆáŠ•á‰ áˆ­ áˆ˜áˆ­áŒ á‹ áˆ˜á‹«á‹ á‹­á‰½áˆ‹áˆ‰á¢'
+      ? 'በኢትዮ ትሪፕ (Ethio Trip) ትኬት ለመያዝ፣ የተያዙ ትኬቶችን ለማየት ወይም ክፍያ ለመፈጸም አስቀድመው ወደ ተጓዥ መለያዎ መግባት (Login ማድረግ) አለብዎት። እባክዎ መጀመሪያ ወደ መለያዎ ይግቡ ወይም አዲስ ይመዝገቡ፤ ከዚያም የሚፈልጉትን አውቶቡስ እና ወንበር መርጠው መያዝ ይችላሉ።'
       : 'In the Ethio Trip system, you must be logged in to your passenger account to book seats, view personal tickets, or make payments. Please log in or register an account first. Once logged in, you can select your seat on the interactive seat layout and complete your booking!';
     return {
       reply,
@@ -291,11 +291,11 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     lower.includes('go to') ||
     lower.includes('from') ||
     lower.includes('to') ||
-    lower.includes('áˆ˜áˆ„á‹µ') ||
-    lower.includes('áŠ á‹á‰¶á‰¡áˆµ') ||
-    lower.includes('áŒ‰á‹ž') ||
-    lower.includes('á‰µáŠ¬á‰µ') ||
-    lower.includes('áˆáˆáŒ');
+    query.includes('መሄድ') ||
+    query.includes('አውቶቡስ') ||
+    query.includes('ጉዞ') ||
+    query.includes('ትኬት') ||
+    query.includes('ፈልግ');
 
   const { origin, destination, date, passengers } = extractSearchParameters(query);
 
@@ -303,7 +303,7 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     const knownCity = origin || destination;
     const missingRole = origin ? 'destination' : 'origin';
     const reply = isAmharic
-      ? `"${knownCity}" á‰°áŒˆáŠá‰·áˆá¢ ${missingRole === 'destination' ? 'á‹¨áˆšáˆ„á‹±á‰ á‰µáŠ•' : 'á‹¨áˆšáŠáˆ±á‰ á‰µáŠ•'} á‰¦á‰³ (áŠ¨${knownCity} ${missingRole === 'destination' ? 'á‹ˆá‹°' : ''}) á‹­áŒ¥á‰€áˆ±á¢`
+      ? `"${knownCity}" ተገኝቷል። ${missingRole === 'destination' ? 'የሚሄዱበትን' : 'የሚነሱበትን'} ከተማ (ከ${knownCity} ${missingRole === 'destination' ? 'ወደ' : ''}) ይጠቅሱ።`
       : `I found "${knownCity}" in this system. Could you also specify the ${missingRole} city so I can check available buses for you?`;
     return {
       reply,
@@ -347,7 +347,7 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
           const list = topSchedules
             .map((s) => `• **${s.companyId?.companyName || 'Ethio Trip'}**: ${s.route?.from || 'መነሻ'} ➔ ${s.route?.to || 'መድረሻ'} | ቀን: ${s.date}፣ ሰዓት: ${s.departureTime} | ዋጋ: ${s.price} ብር | ክፍት ወንበሮች: ${s.availableSeats}`)
             .join('\n');
-          const reply = `በአሁኑ ሰዓት በኢትዮ ትሪፕ (Ethio Trip) የሚገኙ ንቁ የአውቶቡስ መርሃ-ግብሮች (${count} ጉዞዎች ተገኝተዋል)፦\n\n${list}\n\n**ትኬት ለመቁረጥ እና ለመያዝ የሚከተሉትን ደረጃዎች ይከተሉ፦**\n1. በግራ ሜኑ ላይ **"Search & Book Bus"** ን ይክፈቱ።\n2. መነሻ፣ መድረሻ እና የጉዞ ቀን በመምረጥ **"Select Seats"** ን ይጫኑ።\n3. በይነተገናኝ የአውቶቡስ ወንበር ካርታ ላይ የመረጡትን መቀመጫ ይምረጡ።\n4. በቻፓ (Chapa) በቅጽበት ወይንም በቴሌብር/ሲቢኢ ብር ደረሰኝ በመጫን ክፍያ ይፈጽሙ።\n5. ክፍያው እንደተጠናቀቀ ዲጂታል የQR ኮድ ትኬትዎን ከ**"My E-Tickets"** ማውረድ ወይም ማየት ይችላሉ!`;
+          const reply = `በአሁኑ ሰዓት በኢትዮ ትሪፕ (Ethio Trip) የሚገኙ ንቁ የአውቶቡስ መርሃ-ግብሮች (${count} ጉዞዎች ተገኝተዋል)፦\n\n${list}\n\n**ትኬት ለመቁረጥ እና ለመያዝ የሚከተሉትን ደረጃዎች ይከተሉ፦**\n1. በግራ ሜኑ ላይ **"Search & Book Bus"** ን ይክፈቱ።\n2. መነሻ፣ መድረሻ እና የጉዞ ቀን በመምረጥ **"Select Seats"** ን ይጫኑ።\n3. በይነተገናኝ የአውቶቡስ ወንበር ካርታ ላይ የመረጡትን መቀመጫ ይምረጡ።\n4. በቻፓ (Chapa) በቅጽበት ክፍያ ይፈጽሙ (ቴሌብር፣ ሲቢኢ ብር ወይንም ካርድ)።\n5. ክፍያው እንደተጠናቀቀ ዲጂታል የQR ኮድ ትኬትዎን ከ**"My E-Tickets"** ማውረድ ወይም ማየት ይችላሉ!`;
           return {
             reply,
             toolExecuted: 'listAvailableBuses',
@@ -359,7 +359,7 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
           const list = topSchedules
             .map((s) => `• **${s.companyId?.companyName || 'Ethio Trip'}**: ${s.route?.from || 'Origin'} ➔ ${s.route?.to || 'Destination'} | Date: ${s.date}, Time: ${s.departureTime} | Fare: ${s.price} ETB | Open Seats: ${s.availableSeats}`)
             .join('\n');
-          const reply = `Here are the currently available intercity bus schedules on Ethio Trip (${count} trip(s) found):\n\n${list}\n\n**How to Book Your Seat Step-by-Step:**\n1. Click **"Search & Book Bus"** on your dashboard navigation.\n2. Choose your departure, destination, and date, then click **"Select Seats"** on your preferred operator.\n3. Pick your desired seat number on the interactive bus layout (Green = Available).\n4. Complete checkout via **Chapa** (Instant confirmation) or **Telebirr / CBE Birr** receipt upload.\n5. Access your confirmed QR code e-ticket under **"My E-Tickets"** for boarding!`;
+          const reply = `Here are the currently available intercity bus schedules on Ethio Trip (${count} trip(s) found):\n\n${list}\n\n**How to Book Your Seat Step-by-Step:**\n1. Click **"Search & Book Bus"** on your dashboard navigation.\n2. Choose your departure, destination, and date, then click **"Select Seats"** on your preferred operator.\n3. Pick your desired seat number on the interactive bus layout (Green = Available).\n4. Complete checkout via **Chapa** (Telebirr, CBE Birr, cards) for instant verification.\n5. Access your confirmed QR code e-ticket under **"My E-Tickets"** for boarding!`;
           return {
             reply,
             toolExecuted: 'listAvailableBuses',
@@ -407,7 +407,7 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
 2. **Locate Your Booking:** Find your confirmed trip reservation and click the **"Request Refund"** button.
 3. **⚠️ Strict Policy Limit:** Refund requests can **ONLY be submitted up to the trip departure day** (before the travel departure date). Once the departure day or time has arrived or passed, refunds cannot be requested!
 4. **Admin Approval (Role Boundary):** As a passenger, you submit the refund request for review. It must be approved by the transport company's **Company Admin**.
-5. **Payout Communication via Email:** Once approved by the admin, **Company Staff** will review the approval and reach out to you directly via your **registered email** to ask which payment method (Telebirr, CBE Birr, or Bank Account) you want your refund sent to!`;
+5. **Payout Communication via Email:** Once approved by the admin, **Company Staff** will review the approval and reach out to you directly via your **registered email** to coordinate your refund payout!`;
 
     return {
       reply,
@@ -428,8 +428,8 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
 
   if (isBookingGuideQuery) {
     const reply = isAmharic
-      ? `**የአውቶቡስ ትኬት መያዝ ደረጃዎች (Booking Process)፦**\n\n1. **"Search & Book Bus"** ን ይክፈቱ፦ መነሻ ከተማ፣ መድረሻ ከተማ እና የጉዞ ቀን ይምረጡ።\n2. **ኦፕሬተር ይምረጡ፦** ከቀረቡት ኩባንያዎች (ሰላም፣ ስካይ፣ ዘመን፣ አባይ) ዋጋ እና ሰዓት በማነጻጸር **"Select Seats"** ን ይጫኑ።\n3. **ወንበር ይምረጡ፦** በይነተገናኝ ካርታው ላይ የሚፈልጉትን ወንበር ይምረጡ (አረንጓዴ = ክፍት)።\n4. **መረጃዎን ያረጋግጡ፦** የተሳፋሪ ስም እና ስልክ ቁጥር አረጋግጠው ወደ ክፍያ ይቀጥሉ።\n5. **ክፍያ ይፈጽሙ፦** በቻፓ ወይም በቴሌብር/ሲቢኢ ብር ክፍያውን ያጠናቁ!`
-      : `**How to Search & Book Bus Seats Step-by-Step:**\n\n1. **Search:** Go to **"Search & Book Bus"**, choose your origin city, destination city, and date.\n2. **Compare:** Browse scheduled departures from verified operators (Selam Bus, Sky Bus, Zemen Bus) with ratings and prices.\n3. **Select Seats:** Click **"Select Seats"** to open the interactive seat layout. Choose your seats (Green = Available, Blue = Selected).\n4. **Proceed:** Confirm passenger contact details and click **"Proceed to Payment"**.\n5. **Confirm:** Pay online via Chapa or upload a Telebirr/CBE receipt!`;
+      ? `**የአውቶቡስ ትኬት መያዝ ደረጃዎች (Booking Process)፦**\n\n1. **"Search & Book Bus"** ን ይክፈቱ፦ መነሻ ከተማ፣ መድረሻ ከተማ እና የጉዞ ቀን ይምረጡ።\n2. **ኦፕሬተር ይምረጡ፦** ከቀረቡት ኩባንያዎች (ሰላም፣ ስካይ፣ ዘመን፣ አባይ) ዋጋ እና ሰዓት በማነጻጸር **"Select Seats"** ን ይጫኑ።\n3. **ወንበር ይምረጡ፦** በይነተገናኝ ካርታው ላይ የሚፈልጉትን ወንበር ይምረጡ (አረንጓዴ = ክፍት)።\n4. **መረጃዎን ያረጋግጡ፦** የተሳፋሪ ስም እና ስልክ ቁጥር አረጋግጠው ወደ ክፍያ ይቀጥሉ።\n5. **ክፍያ ይፈጽሙ፦** በቻፓ (Chapa) ክፍያውን በቅጽበት ያጠናቁ!`
+      : `**How to Search & Book Bus Seats Step-by-Step:**\n\n1. **Search:** Go to **"Search & Book Bus"**, choose your origin city, destination city, and date.\n2. **Compare:** Browse scheduled departures from verified operators (Selam Bus, Sky Bus, Zemen Bus) with ratings and prices.\n3. **Select Seats:** Click **"Select Seats"** to open the interactive seat layout. Choose your seats (Green = Available, Blue = Selected).\n4. **Proceed:** Confirm passenger contact details and click **"Proceed to Payment"**.\n5. **Confirm:** Pay online via Chapa (Telebirr, CBE Birr, cards)!`;
 
     return {
       reply,
@@ -448,8 +448,8 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
 
   if (isPaymentGuideQuery) {
     const reply = isAmharic
-      ? `**የክፍያ አፈጻጸም መመሪያ (Payment Center)፦**\n\nበኢትዮ ትሪፕ ሁለት የክፍያ አማራጮች አሉ፦\n1. **ቻፓ (Chapa - ፈጣን ኦንላይን ክፍያ)፦** በቴሌብር፣ በሲቢኢ ብር ወይም በባንክ ካርድ በቅጽበት ይክፈሉ። ክፍያው እንደተፈጸመ ትኬትዎ ወዲያውኑ ይረጋገጣል!\n2. **ቀጥታ ቴሌብር / ሲቢኢ ብር (የደረሰኝ ጭነት)፦** ወደ ኩባንያው ይፋዊ ሂሳብ ገንዘብ ልከው የግብይት ቁጥር ወይም የደረሰኝ ፎቶ በ"Payment Center" ይጫኑ። የኩባንያው ሰራተኞች ደረሰኙን ፈትሸው ትኬትዎን ያጸድቃሉ!`
-      : `**How Payments Work on Ethio Trip:**\n\nWe provide two official payment options for passengers:\n1. **Chapa (Instant Online Payment):** Pay directly with Telebirr, CBE Birr, or debit cards. Your ticket is confirmed instantly with zero waiting time!\n2. **Telebirr / CBE Birr Receipt Upload:** Transfer funds externally to the operator's official account and upload your payment reference/screenshot in the **Payment Center**. Company Staff will verify your receipt and issue your ticket!`;
+      ? `**የክፍያ አፈጻጸም መመሪያ፦**\n\nበኢትዮ ትሪፕ የተማከለ የቻፓ (Chapa) ክፍያ አገልግሎት እንጠቀማለን፦\n• **ፈጣን ኦንላይን ክፍያ በቻፓ (Chapa)፦** በቴሌብር (Telebirr)፣ በሲቢኢ ብር (CBE Birr) ወይም በባንክ ካርድ በቅጽበት ይክፈሉ።\n• ክፍያው እንደተፈጸመ በ15 ደቂቃ ውስጥ ትኬትዎ ወዲያውኑ ይረጋገጣል እና ዲጂታል QR ኮድ ይሰጥዎታል!`
+      : `**How Payments Work on Ethio Trip:**\n\nEthio Trip utilizes a centralized, secure Chapa payment integration:\n• **Instant Online Payment via Chapa:** Pay directly with Telebirr, CBE Birr, or debit cards.\n• Your seat is held for 15 minutes during checkout, and upon payment completion, your booking and verified QR e-ticket are confirmed instantly!`;
 
     return {
       reply,
@@ -494,17 +494,17 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
         if (count > 0) {
           const list = schedules
             .slice(0, 3)
-            .map((s) => `â€¢ ${s.companyId?.companyName || 'Ethio Trip'} â€” ${s.departureTime} (á‹‹áŒ‹á¡ ${s.price} á‰¥áˆ­á£ á‰€áˆª á‹ˆáŠ•á‰ áˆ­á¡ ${s.availableSeats})`)
+            .map((s) => `• ${s.companyId?.companyName || 'Ethio Trip'} — ${s.departureTime} (ዋጋ፡ ${s.price} ብር፣ ቀሪ ወንበር፡ ${s.availableSeats})`)
             .join('\n');
-          reply = `áŠ¨${origin} á‹ˆá‹° ${destination} á‰ á‰€áŠ• ${date} ${count} á‹¨áˆšáŒˆáŠ™ áŠ á‹á‰¶á‰¡áˆ¶á‰½ á‰°áŒˆáŠá‰°á‹‹áˆá¡\n\n${list}\n\ná‹¨ááˆˆáŒ‹ á‰…áŒ¹áŠ• á‰ áˆ«áˆµ-áˆ°áˆ­ áˆžáˆá‰¼áˆá‹Žá‰³áˆˆáˆá¢ á‹¨áˆšáˆáˆáŒ‰á‰µáŠ• á‹ˆáŠ•á‰ áˆ­ áˆ˜áˆ­áŒ á‹ áˆ˜á‹«á‹ á‹­á‰½áˆ‹áˆ‰!`;
+          reply = `ከ${origin} ወደ ${destination} በቀን ${date} ${count} የሚገኙ አውቶቡሶች ተገኝተዋል፦\n\n${list}\n\nየፍለጋ ቅጹን በራስ-ሰር ሞልቼልዎታለሁ። የሚፈልጉትን ወንበር መርጠው መያዝ ይችላሉ!`;
         } else {
-          reply = `áŠ¨${origin} á‹ˆá‹° ${destination} á‰ á‰€áŠ• ${date} á‹¨á‰°á‹«á‹˜ áŠ á‹á‰¶á‰¡áˆµ áŠ áˆá‰°áŒˆáŠ˜áˆá¢ áŠ¥á‰£áŠ­á‹Ž áˆŒáˆ‹ á‰€áŠ• á‹ˆá‹­áˆ áˆŒáˆ‹ áˆ˜áˆµáˆ˜áˆ­ á‹­áˆžáŠ­áˆ©á¢`;
+          reply = `ከ${origin} ወደ ${destination} በቀን ${date} የተያዘ አውቶቡስ አልተገኘም። እባክዎ ሌላ ቀን ወይም ሌላ መስመር ይሞክሩ።`;
         }
       } else {
         if (count > 0) {
           const list = schedules
             .slice(0, 3)
-            .map((s) => `â€¢ ${s.companyId?.companyName || 'Ethio Trip'} â€” Departs at ${s.departureTime} (Fare: ${s.price} ETB, Seats Left: ${s.availableSeats})`)
+            .map((s) => `• ${s.companyId?.companyName || 'Ethio Trip'} — Departs at ${s.departureTime} (Fare: ${s.price} ETB, Seats Left: ${s.availableSeats})`)
             .join('\n');
           reply = `Found ${count} available bus trip(s) from ${origin} to ${destination} on ${date}:\n\n${list}\n\nI have automatically filled in your search form with these details so you can select your seats and proceed!`;
         } else {
@@ -524,51 +524,36 @@ const askAssistant = async (prompt, conversationHistory = [], authenticatedUser 
     }
   }
 
-  if (isSearchIntent && !origin && !destination && (
-    lower.includes('help') || lower.includes('find') || lower.includes('search') ||
-    lower.includes('look') || lower.includes('book') || lower.includes('want') ||
-    lower.includes('need') || lower.includes('schedule') || lower.includes('where') ||
-    lower.includes('how') || lower.includes('áˆ˜áˆáˆˆáŒ') || lower.includes('á‹¨á‰µáŠ¬á‰µ')
-  )) {
-    const reply = isAmharic
-      ? 'á‰ áŠ¢á‰µá‹® á‰µáˆªá• (Ethio Trip) á‹¨áˆšáŒˆáŠ™ áŠ á‹á‰¶á‰¡áˆ¶á‰½áŠ•áŠ“ áŠ­áá‰µ áˆ˜á‰€áˆ˜áŒ«á‹Žá‰½áŠ• áˆˆáˆ›áŒáŠ˜á‰µ áŠ¥á‰£áŠ­á‹Ž á‹¨áˆšáŠ¨á‰°áˆ‰á‰µáŠ• á‹­áŒ¥á‰€áˆ±á¡\n\n1. **á‹¨áˆ˜áŠáˆ» áŠ¨á‰°áˆ›** (áˆˆáˆáˆ³áˆŒá¡ áŠ á‹²áˆµ áŠ á‰ á‰£á£ á‰£áˆ…áˆ­ á‹³áˆ­á£ áˆ€á‹‹áˆ³á£ áŒŽáŠ•á‹°áˆ­á£ á‹µáˆ¬á‹³á‹‹)\n2. **á‹¨áˆ˜á‹µáˆ¨áˆ» áŠ¨á‰°áˆ›**\n3. **á‹¨áŒ‰á‹ž á‰€áŠ•**\n\náŠ¥áŠá‹šáˆ…áŠ• áˆ²áŒ½á‰áˆáŠ á‹«áˆ‰á‰µáŠ• áŠ á‹á‰¶á‰¡áˆ¶á‰½ (áˆ°áˆ‹áˆá£ áˆµáŠ«á‹­á£ á‹˜áˆ˜áŠ•á£ áŠ á‰£á‹­) áŠ¥áŠ“ á‹‹áŒ‹á‰¸á‹áŠ• á‹ˆá‹²á‹«á‹áŠ‘ áŠ á‰€áˆ­á‰¥áˆá‹Žá‰³áˆˆáˆ!'
-      : 'To help you find available buses and open seats across Ethiopia on Ethio Trip, please provide:\n\n1. **Departure City** (e.g., Addis Ababa, Bahir Dar, Hawassa, Gondar, Dire Dawa, Dessie, Jimma)\n2. **Destination City**\n3. **Travel Date**\n\nYou can also use the **Bus Search** section on your dashboard to see real-time schedules, ticket fares, and seats from operators including Selam Bus, Sky Bus, and Zemen Bus!';
-    return {
-      reply,
-      source: 'ethiotrip_passenger_engine',
-      extractedSearch: null,
-    };
-  }
-
   if (geminiModel) {
     try {
-        let passengerDbContext = null;
-  if (isLoggedIn) {
-    try {
-      passengerDbContext = await getPassengerDbContext(authenticatedUser);
-    } catch (err) {
-      console.warn('[AIAssistant] Could not load passenger DB context:', err.message);
-    }
-  }
+      let passengerDbContext = null;
+      if (isLoggedIn) {
+        try {
+          passengerDbContext = await getPassengerDbContext(authenticatedUser);
+        } catch (err) {
+          console.warn('[AIAssistant] Could not load passenger DB context:', err.message);
+        }
+      }
 
-  let liveSchedulesSummary = 'None currently scheduled';
-  try {
-    const liveSchedules = await scheduleService.searchSchedules({});
-    if (Array.isArray(liveSchedules) && liveSchedules.length > 0) {
-      liveSchedulesSummary = liveSchedules.slice(0, 8).map((s) => 
-        `- Operator: ${s.companyId?.companyName || 'Ethio Trip'}, Route: ${s.route?.from || 'Origin'} to ${s.route?.to || 'Destination'}, Date: ${s.date}, Departure: ${s.departureTime}, Fare: ${s.price} ETB, Available Seats: ${s.availableSeats}`
-      ).join('\n');
-    }
-  } catch (schErr) {
-    console.warn('[AIAssistant] Could not load live schedules for Gemini context:', schErr.message);
-  }
+      let liveSchedulesSummary = 'None currently scheduled';
+      try {
+        const liveSchedules = await scheduleService.searchSchedules({});
+        if (Array.isArray(liveSchedules) && liveSchedules.length > 0) {
+          liveSchedulesSummary = liveSchedules.slice(0, 8).map((s) => 
+            `- Operator: ${s.companyId?.companyName || 'Ethio Trip'}, Route: ${s.route?.from || 'Origin'} to ${s.route?.to || 'Destination'}, Date: ${s.date}, Departure: ${s.departureTime}, Fare: ${s.price} ETB, Available Seats: ${s.availableSeats}`
+          ).join('\n');
+        }
+      } catch (schErr) {
+        console.warn('[AIAssistant] Could not load live schedules for Gemini context:', schErr.message);
+      }
 
-  const safeContextJson = passengerDbContext ? JSON.stringify(passengerDbContext) : 'null';
+      const safeContextJson = passengerDbContext ? JSON.stringify(passengerDbContext) : 'null';
 
-  const userContextStr = isLoggedIn
-    ? `The user is currently a LOGGED-IN PASSENGER (Name: "${passengerName}"). They are authenticated and can book trips through the official web interface.`
-    : `The user is currently a GUEST (NOT LOGGED IN). They can search schedules, but if they want to book seats, access tickets, or pay, they MUST log in or register first.`;
-const systemInstruction = `You are "Ethio Trip Assistant", the dedicated customer support assistant for "Ethio Trip" (Ethiopia's smart multi-operator intercity bus ticketing system).
+      const userContextStr = isLoggedIn
+        ? `The user is currently a LOGGED-IN PASSENGER (Name: "${passengerName}"). They are authenticated and can book trips through the official web interface.`
+        : `The user is currently a GUEST (NOT LOGGED IN). They can search schedules, but if they want to book seats, access tickets, or pay, they MUST log in or register first.`;
+
+      const systemInstruction = `You are "Ethio Trip Assistant", the dedicated customer support assistant for "Ethio Trip" (Ethiopia's smart multi-operator intercity bus ticketing system).
 
 CURRENT PASSENGER STATUS:
 ${userContextStr}
@@ -594,7 +579,7 @@ CRITICAL ARCHITECTURAL & ROLE LIMITS:
      * STEP-BY-STEP: Go to "Cancellation & Refund" tab -> click "Request Refund" on the booking -> Company Admin reviews and approves -> Company Staff then sends an email to the passenger asking which payment method (Telebirr, CBE Birr, or Bank Account) they want the refund payout sent to.
      * Explain that passengers cannot approve refunds themselves (admin approval only).
    - How to book: Go to "Search & Book Bus" -> select cities and date -> click "Select Seats" -> pick seat numbers on the interactive layout -> proceed to checkout.
-   - How to pay: Use Chapa for instant online confirmation (Telebirr, CBE Birr, Card), or upload external Telebirr/CBE Birr transfer receipt in "Payment Center".
+   - How to pay: Centralized Chapa payment integration (Telebirr, CBE Birr, cards). Instant verification and 15-minute hold.
    - How to download tickets: Go to "My E-Tickets" -> view digital QR code -> click "Download Ticket" (PDF).
 
 3. NO DIRECT DATABASE ACCESS:
@@ -622,7 +607,7 @@ CRITICAL ARCHITECTURAL & ROLE LIMITS:
 System: Ethio Trip Smart Bus Ticketing System (Ethiopia).
 User Status: ${isLoggedIn ? `Logged-in Passenger (${passengerName})` : 'Guest / Not Logged In'}.
 Operators: Selam Bus, Sky Bus, Zemen Bus, Abay Bus, Habesha Bus.
-Rules: (1) Answer ONLY for the Ethio Trip platform and Ethiopian intercity bus travel. (2) Strictly REFUSE all non-transit or general global questions (e.g. coding, general trivia, politics, recipes, flights). (3) You have NO direct database access and cannot book on behalf of users; users must pick seats in the UI. (4) If guest wants to book, remind them login is required. (5) Never mention foreign cities or external apps.]\n\n`;
+Rules: (1) Answer ONLY for the Ethio Trip platform and Ethiopian intercity bus travel. (2) Strictly REFUSE all non-transit or general global questions. (3) You have NO direct database access and cannot book on behalf of users; users must pick seats in the UI. (4) If guest wants to book, remind them login is required.]\n\n`;
 
       contents.push({
         role: 'user',
@@ -693,43 +678,43 @@ Rules: (1) Answer ONLY for the Ethio Trip platform and Ethiopian intercity bus t
     }
   }
 
-  let reply = '';
+  let fallbackReply = '';
   if (isAmharic) {
-    if (lower.includes('á‰µáŠ¬á‰µ') || lower.includes('áˆ˜á‰áˆ¨áŒ¥') || lower.includes('áˆ˜á‹«á‹')) {
+    if (lower.includes('ትኬት') || lower.includes('መቁረጥ') || lower.includes('መያዝ')) {
       if (!isLoggedIn) {
-        reply = 'á‰ áŠ¢á‰µá‹® á‰µáˆªá• (Ethio Trip) á‰µáŠ¬á‰µ áˆˆáˆ˜á‹«á‹ áŠ áˆµá‰€á‹µáˆ˜á‹ á‹ˆá‹° á‰°áŒ“á‹¥ áˆ˜áˆˆá‹«á‹Ž áˆ˜áŒá‰£á‰µ (Login áˆ›á‹µáˆ¨áŒ) áŠ áˆˆá‰¥á‹Žá‰µá¢ áŠ¥á‰£áŠ­á‹Ž áˆ˜áŒ€áˆ˜áˆªá‹« á‹ˆá‹° áˆ˜áˆˆá‹«á‹Ž á‹­áŒá‰¡ á‹ˆá‹­áˆ áŠ á‹²áˆµ á‹­áˆ˜á‹áŒˆá‰¡á¤ áŠ¨á‹šá‹«áˆ á‹¨áˆšáˆáˆáŒ‰á‰µáŠ• áŠ á‹á‰¶á‰¡áˆµ áŠ¥áŠ“ á‹ˆáŠ•á‰ áˆ­ áˆ˜áˆ­áŒ á‹ áˆ˜á‹«á‹ á‹­á‰½áˆ‹áˆ‰á¢';
+        fallbackReply = 'በኢትዮ ትሪፕ (Ethio Trip) ትኬት ለመያዝ አስቀድመው ወደ ተጓዥ መለያዎ መግባት (Login ማድረግ) አለብዎት። እባክዎ መጀመሪያ ወደ መለያዎ ይግቡ ወይም አዲስ ይመዝገቡ፤ ከዚያም የሚፈልጉትን አውቶቡስ እና ወንበር መርጠው መያዝ ይችላሉ።';
       } else {
-        reply = `áˆ°áˆ‹áˆ ${passengerName}á£ á‰ áŠ¢á‰µá‹® á‰µáˆªá• á‰µáŠ¬á‰µ áˆˆáˆ˜á‰áˆ¨áŒ¥á¡\n1. áˆ˜áŠáˆ»á£ áˆ˜á‹µáˆ¨áˆ» áŠ¥áŠ“ á‹¨áŒ‰á‹ž á‰€áŠ• á‹­áˆáˆ¨áŒ¡\n2. áŠ¨áˆšá‰€áˆ­á‰¡á‰µ áŠ á‹á‰¶á‰¡áˆ¶á‰½ (áˆ°áˆ‹áˆá£ áˆµáŠ«á‹­á£ á‹˜áˆ˜áŠ•á£ áŠ á‰£á‹­) á‹­áˆáˆ¨áŒ¡\n3. "Select Seats" á‹¨áˆšáˆˆá‹áŠ• á‰°áŒ­áŠá‹ á‹¨áˆšáˆáˆáŒ‰á‰µáŠ• á‹ˆáŠ•á‰ áˆ­ á‹­áˆáˆ¨áŒ¡\n4. á‰ á‰»á“ (Chapa) á‹ˆá‹­áŠ•áˆ á‰ á‰´áˆŒá‰¥áˆ­/áˆ²á‰¢áŠ¢ á‰¥áˆ­ á‹°áˆ¨áˆ°áŠ áŠ­áá‹« áˆáŒ½áˆ˜á‹ á‹¨QR áŠ®á‹µ á‹²áŒ‚á‰³áˆ á‰µáŠ¬á‰µá‹ŽáŠ• á‹«áŒáŠ™!`;
+        fallbackReply = `ሰላም ${passengerName}፤ በኢትዮ ትሪፕ ትኬት ለመቁረጥ፦\n1. መነሻ፣ መድረሻ እና የጉዞ ቀን ይምረጡ\n2. ከሚቀርቡት አውቶቡሶች (ሰላም፣ ስካይ፣ ዘመን፣ አባይ) ይምረጡ\n3. "Select Seats" የሚለውን ተጭነው የሚፈልጉትን ወንበር ይምረጡ\n4. በቻፓ (Chapa) ክፍያ ፈጽመው የQR ኮድ ዲጂታል ትኬትዎን ያግኙ!`;
       }
-    } else if (lower.includes('áŠ­áá‹«') || lower.includes('á‰´áˆŒá‰¥áˆ­') || lower.includes('á‰¥áˆ­')) {
-      reply = 'á‰ áŠ¢á‰µá‹® á‰µáˆªá• áˆáˆˆá‰µ á‹¨áŠ­áá‹« áŠ áˆ›áˆ«áŒ®á‰½ áŠ áˆ‰á¡\n1. á‰ á‰»á“ (Chapa) á‰ áŠ¦áŠ•áˆ‹á‹­áŠ• á‰ á‰€áŒ¥á‰³ áˆ˜áŠ­áˆáˆ (á‹ˆá‹²á‹«á‹áŠ‘ á‰µáŠ¬á‰µá‹Ž á‹­áˆ¨áŒ‹áŒˆáŒ£áˆ)\n2. á‰ á‰´áˆŒá‰¥áˆ­ (Telebirr) á‹ˆá‹­áˆ á‰ áˆ²á‰¢áŠ¢ á‰¥áˆ­ (CBE Birr) áŠ¨ááˆˆá‹ á‹°áˆ¨áˆ°áŠ á‰ áˆ˜áŒ«áŠ• á‰ áŠ©á‰£áŠ•á‹«á‹ áˆ°áˆ«á‰°áŠžá‰½ á‰°áˆ¨áŒ‹áŒáŒ¦ á‰µáŠ¬á‰µá‹Ž á‹­áˆˆá‰€á‰ƒáˆ!';
-    } else if (lower.includes('áŠ á‹á‰¶á‰¡áˆµ') || lower.includes('áŒ‰á‹ž') || lower.includes('áˆ˜áˆáˆˆáŒ')) {
-      reply = 'á‰ áŠ¢á‰µá‹® á‰µáˆªá• áŠ á‹á‰¶á‰¡áˆµ áˆˆáˆ˜áˆáˆˆáŒ áŠ¥á‰£áŠ­á‹Ž á‹¨áˆ˜áŠáˆ» áŠ¨á‰°áˆ› (áˆˆáˆáˆ³áˆŒá¡ áŠ á‹²áˆµ áŠ á‰ á‰£)á£ á‹¨áˆ˜á‹µáˆ¨áˆ» áŠ¨á‰°áˆ› áŠ¥áŠ“ á‹¨áŒ‰á‹ž á‰€áŠ• á‹­áŒ¥á‰€áˆ±á¢ á‹«áˆ‰á‰µáŠ• áŠ á‹á‰¶á‰¡áˆ¶á‰½áŠ“ áŠ­áá‰µ á‹ˆáŠ•á‰ áˆ®á‰½ á‹ˆá‹²á‹«á‹áŠ‘ áŠ áˆ³á‹­á‹Žá‰³áˆˆáˆ!';
+    } else if (lower.includes('ክፍያ') || lower.includes('ቴሌብር') || lower.includes('ብር')) {
+      fallbackReply = 'በኢትዮ ትሪፕ በቻፓ (Chapa) በቴሌብር፣ በሲቢኢ ብር ወይም በባንክ ካርድ በቅጽበት መክፈል ይችላሉ (ወዲያውኑ ትኬትዎ ይረጋገጣል)!';
+    } else if (lower.includes('አውቶቡስ') || lower.includes('ጉዞ') || lower.includes('መፈለግ')) {
+      fallbackReply = 'በኢትዮ ትሪፕ አውቶቡስ ለመፈለግ እባክዎ የመነሻ ከተማ (ለምሳሌ፡ አዲስ አበባ)፣ የመድረሻ ከተማ እና የጉዞ ቀን ይጠቅሱ። ያሉትን አውቶቡሶችና ክፍት ወንበሮች ወዲያውኑ አሳይዎታለሁ!';
     } else {
-      reply = `áˆ°áˆ‹áˆ ${isLoggedIn ? passengerName : ''}! áŠ¥áŠ” á‹¨áŠ¢á‰µá‹® á‰µáˆªá• áˆ¨á‹³á‰µ áŠáŠá¢ á‰ á‹šáˆ… áˆµáˆ­á‹“á‰µ á‹áˆµáŒ¥ áˆµáˆˆáˆšáŒˆáŠ™ áŠ á‹á‰¶á‰¡áˆ¶á‰½á£ á‹¨á‰µáŠ¬á‰µ á‰¦á‰³ áˆ›áˆµá‹«á‹á£ á‹¨áŠ­áá‹« áˆáŠ”á‰³á‹Žá‰½ á‹ˆá‹­áˆ á‹¨áŒ‰á‹ž áˆ˜áˆ¨áŒƒá‹Žá‰½áŠ• áˆáˆ¨á‹³á‹Ž áŠ¥á‰½áˆ‹áˆˆáˆá¢ áˆáŠ• áˆ˜áˆ¨áŒƒ á‹­áˆáˆáŒ‹áˆ‰?`;
+      fallbackReply = `ሰላም ${isLoggedIn ? passengerName : ''}! እኔ የኢትዮ ትሪፕ ረዳት ነኝ። በዚህ ስርዓት ውስጥ ስለሚገኙ አውቶቡሶች፣ የትኬት ቦታ ማስያዝ፣ የክፍያ ሁኔታዎች ወይም የጉዞ መረጃዎችን ልረዳዎ እችላለሁ። ምን መረጃ ይፈልጋሉ?`;
     }
   } else {
     if (lower.includes('bus') || lower.includes('trip') || lower.includes('find') || lower.includes('search') || lower.includes('schedule')) {
-      reply = 'To find available buses across Ethiopia in Ethio Trip, please specify:\n1. **Departure City** (e.g., Addis Ababa, Bahir Dar, Hawassa, Gondar, Dire Dawa)\n2. **Destination City**\n3. **Travel Date**\n\nYou can also use the **Bus Search** feature to compare schedules, prices, and seats for Selam Bus, Sky Bus, and Zemen Bus!';
+      fallbackReply = 'To find available buses across Ethiopia in Ethio Trip, please specify:\n1. **Departure City** (e.g., Addis Ababa, Bahir Dar, Hawassa, Gondar, Dire Dawa)\n2. **Destination City**\n3. **Travel Date**\n\nYou can also use the **Bus Search** feature to compare schedules, prices, and seats for Selam Bus, Sky Bus, and Zemen Bus!';
     } else if (lower.includes('book') || lower.includes('seat')) {
       if (!isLoggedIn) {
-        reply = 'In the Ethio Trip system, you must be logged in to your passenger account to book seats or tickets. Please log in or register an account first. Once logged in, you can select your seat on the interactive bus layout!';
+        fallbackReply = 'In the Ethio Trip system, you must be logged in to your passenger account to book seats or tickets. Please log in or register an account first. Once logged in, you can select your seat on the interactive bus layout!';
       } else {
-        reply = `Hello ${passengerName}! To book a seat: search your trip on the Search page, click "Select Seats" to choose your preferred seats on our interactive layout, and proceed to checkout with Chapa or Telebirr/CBE Birr!`;
+        fallbackReply = `Hello ${passengerName}! To book a seat: search your trip on the Search page, click "Select Seats" to choose your preferred seats on our interactive layout, and proceed to checkout with Chapa (Telebirr, CBE Birr, cards)!`;
       }
     } else if (lower.includes('pay') || lower.includes('payment') || lower.includes('chapa') || lower.includes('telebirr')) {
-      reply = 'Ethio Trip supports two secure payment methods for passengers:\n1. **Chapa**: Instant online payment (Telebirr, CBE Birr, cards). Your booking and active QR ticket are confirmed automatically.\n2. **Direct Telebirr / CBE Birr**: Pay externally and upload your payment receipt in the Payment Center. Company Staff will verify the receipt and issue your active ticket!';
+      fallbackReply = 'Ethio Trip supports instant online checkout via centralized Chapa (Telebirr, CBE Birr, credit/debit cards). Your 15-minute seat reservation is confirmed immediately upon payment!';
     } else if (lower.includes('cancel') || lower.includes('refund')) {
-      reply = "You can request a cancellation and refund from your Passenger Dashboard under Booking History. The refundable amount is calculated based on each operator's deadline policy (typically 80% to 90% refund if cancelled 12-24 hours prior to departure).";
+      fallbackReply = "You can request a cancellation and refund from your Passenger Dashboard under Booking History up to the departure day. The refund request is reviewed by the company admin and processed to your preferred account.";
     } else if (lower.includes('ticket') || lower.includes('qr') || lower.includes('download')) {
-      reply = 'Once payment is verified, your active digital e-ticket is available immediately in Passenger Dashboard â†’ My Tickets. It contains a unique QR code for bus terminal boarding.';
+      fallbackReply = 'Once payment is verified, your active digital e-ticket is available immediately in Passenger Dashboard -> My Tickets. It contains a unique QR code for bus terminal boarding.';
     } else {
-      reply = `Hello ${isLoggedIn ? passengerName : ''}! I am your Ethio Trip Passenger Assistant. I can help you search bus schedules across Ethiopia, check available seats, explain Chapa/Telebirr payments, and guide you through ticket downloads and cancellations in this system. How can I help you today?`;
+      fallbackReply = `Hello ${isLoggedIn ? passengerName : ''}! I am your Ethio Trip Passenger Assistant. I can help you search bus schedules across Ethiopia, check available seats, explain Chapa payments, and guide you through ticket downloads and cancellations in this system. How can I help you today?`;
     }
   }
 
   return {
-    reply,
+    reply: fallbackReply,
     source: 'ethiotrip_passenger_engine',
     extractedSearch: origin && destination ? { origin, destination, date, passengers } : null,
   };

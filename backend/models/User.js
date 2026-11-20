@@ -60,6 +60,7 @@ userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
   delete obj.otpHash;
+  delete obj.resetPasswordOtpHash;
   return obj;
 };
 

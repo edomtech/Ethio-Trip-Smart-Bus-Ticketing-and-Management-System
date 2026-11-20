@@ -15,7 +15,7 @@ const sanitizeBaseUrl = (url) => {
 const configuredUrl = sanitizeBaseUrl(import.meta.env.VITE_API_URL);
 const defaultBaseUrl = import.meta.env.DEV
   ? 'http://localhost:5000/api'
-  : 'https://ethio-trip-smart-bus-ticketing-and-z9dl.onrender.com/api';
+  : (configuredUrl || '/api');
 
 const API = axios.create({
   baseURL: configuredUrl || defaultBaseUrl,

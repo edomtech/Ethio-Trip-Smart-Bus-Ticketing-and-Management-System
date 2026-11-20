@@ -15,6 +15,7 @@ const { PLATFORM } = require('../constants/branding');
 const HTTP_EMAIL_PROVIDERS = Object.freeze({
   resend: {
     url: 'https://api.resend.com/emails',
+    getHeaders: (key) => ({ Authorization: `Bearer ${key}` }),
     buildAuth: (key) => `Bearer ${key}`,
     buildBody: (from, to, subject, text, html) => ({
       from,
@@ -26,6 +27,7 @@ const HTTP_EMAIL_PROVIDERS = Object.freeze({
   },
   brevo: {
     url: 'https://api.brevo.com/v3/smtp/email',
+    getHeaders: (key) => ({ 'api-key': key, Accept: 'application/json' }),
     buildAuth: (key) => `api-key ${key}`,
     buildBody: (from, to, subject, text, html) => ({
       sender: parseSender(from),
@@ -37,6 +39,7 @@ const HTTP_EMAIL_PROVIDERS = Object.freeze({
   },
   sendgrid: {
     url: 'https://api.sendgrid.com/v3/mail/send',
+    getHeaders: (key) => ({ Authorization: `Bearer ${key}` }),
     buildAuth: (key) => `Bearer ${key}`,
     buildBody: (from, to, subject, text, html) => ({
       personalizations: [{ to: [{ email: to }] }],
@@ -53,8 +56,9 @@ const HTTP_EMAIL_PROVIDERS = Object.freeze({
 function parseSender(value) {
   const str = String(value || '');
   const match = str.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
-  if (match) return { name: match[1] || PLATFORM.EMAIL_DISPLAY_NAME, email: match[2] };
-  return { name: PLATFORM.EMAIL_DISPLAY_NAME, email: str };
+  const defaultName = (process.env.EMAIL_FROM_NAME || PLATFORM.EMAIL_DISPLAY_NAME || 'Ethio Trip').trim();
+  if (match) return { name: match[1] || defaultName, email: match[2] };
+  return { name: defaultName, email: str };
 }
 
 const readHttpEmailConfig = () => {
@@ -64,7 +68,7 @@ const readHttpEmailConfig = () => {
   if (explicit && !HTTP_EMAIL_PROVIDERS[explicit]) {
     console.warn(`[EmailService] Unknown EMAIL_PROVIDER "${explicit}", falling back to auto-detection.`);
   }
-  const candidates = explicit && HTTP_EMAIL_PROVIDERS[explicit] ? [explicit] : ['resend', 'brevo', 'sendgrid'];
+  const candidates = explicit && HTTP_EMAIL_PROVIDERS[explicit] ? [explicit] : ['brevo', 'resend', 'sendgrid'];
 
   for (const name of candidates) {
     const provider = HTTP_EMAIL_PROVIDERS[name];
@@ -132,8 +136,14 @@ const postJson = (url, headers, body, timeoutMs = 15000) =>
 
 const sendViaHttpApi = async ({ from, to, subject, text, html }, cfg) => {
   const body = cfg.buildBody(from, to, subject, text, html);
-  const res = await postJson(cfg.url, { Authorization: cfg.buildAuth(cfg.key) }, body);
-  return { messageId: `${cfg.name}-http-${res.statusCode}`, provider: cfg.name };
+  const headers = typeof cfg.getHeaders === 'function' ? cfg.getHeaders(cfg.key) : { Authorization: cfg.buildAuth(cfg.key) };
+  const res = await postJson(cfg.url, headers, body);
+  let parsedMessageId = null;
+  try {
+    const parsed = JSON.parse(res.body);
+    parsedMessageId = parsed.messageId || parsed.id;
+  } catch (e) {}
+  return { messageId: parsedMessageId || `${cfg.name}-http-${res.statusCode}`, provider: cfg.name };
 };
 
 const GMAIL_HOST = 'smtp.gmail.com';
@@ -172,7 +182,8 @@ const normalizeAddress = (value) => {
 const buildFromAddress = (smtpUser) => {
   const configured = normalizeAddress(process.env.EMAIL_FROM);
   const sender = configured || smtpUser || PLATFORM.FALLBACK_SENDER;
-  return `${PLATFORM.EMAIL_DISPLAY_NAME} <${sender}>`;
+  const displayName = (process.env.EMAIL_FROM_NAME || PLATFORM.EMAIL_DISPLAY_NAME || 'Ethio Trip').trim();
+  return `${displayName} <${sender}>`;
 };
 
 
@@ -280,6 +291,16 @@ const createTransportCandidates = () => {
 };
 
 const sendMailResilient = async (mailOptions, logLabel) => {
+  const overridden =
+    typeof module.exports.createTransporter === 'function' &&
+    module.exports.createTransporter !== createTransporter;
+
+  if (overridden) {
+    const transporter = module.exports.createTransporter();
+    if (!transporter) return { configured: false, reason: 'SMTP_NOT_CONFIGURED' };
+    return { configured: true, info: await transporter.sendMail(mailOptions), attempts: 1 };
+  }
+
   const httpCfg = readHttpEmailConfig();
 
   if (httpCfg) {
@@ -294,16 +315,6 @@ const sendMailResilient = async (mailOptions, logLabel) => {
       httpCfg
     );
     return { configured: true, info, transport: 'http', provider: httpCfg.name, attempts: 1 };
-  }
-
-  const overridden =
-    typeof module.exports.createTransporter === 'function' &&
-    module.exports.createTransporter !== createTransporter;
-
-  if (overridden) {
-    const transporter = module.exports.createTransporter();
-    if (!transporter) return { configured: false, reason: 'SMTP_NOT_CONFIGURED' };
-    return { configured: true, info: await transporter.sendMail(mailOptions), attempts: 1 };
   }
 
   const candidates = createTransportCandidates();

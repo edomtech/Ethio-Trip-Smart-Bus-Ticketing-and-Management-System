@@ -132,7 +132,7 @@ const healthHandler = (req, res) => {
     status: dbConnected ? 'healthy' : 'degraded',
     service: fullName(),
     version: '2.0.0',
-    ready: true,
+    ready: dbConnected,
     database: dbConnected ? 'connected' : 'disconnected',
     email,
     uptime: Math.floor(process.uptime()),
@@ -141,8 +141,33 @@ const healthHandler = (req, res) => {
   });
 };
 
+const readinessHandler = (req, res) => {
+  const dbConnected = getIsConnected();
+  if (!dbConnected) {
+    return res.status(503).json({
+      status: 'not_ready',
+      ready: false,
+      database: 'disconnected',
+      service: fullName(),
+      uptime: Math.floor(process.uptime()),
+      timestamp: new Date().toISOString(),
+      message: 'MongoDB is disconnected or initializing.',
+    });
+  }
+  return res.status(200).json({
+    status: 'ready',
+    ready: true,
+    database: 'connected',
+    service: fullName(),
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+};
+
 app.get('/health', healthHandler);
 app.get('/api/health', healthHandler);
+app.get('/ready', readinessHandler);
+app.get('/api/ready', readinessHandler);
 app.get('/', (req, res) =>
   res.json({
     message: `${PLATFORM.NAME} API is running`,
@@ -191,8 +216,9 @@ const startServer = async () => {
 
     // Diagnostic: print which email env vars are present (not their values)
     console.log('[EMAIL CONFIG] EMAIL_PROVIDER=' + (process.env.EMAIL_PROVIDER || '(not set)'));
-    console.log('[EMAIL CONFIG] RESEND_API_KEY=' + (process.env.RESEND_API_KEY ? '(set)' : '(NOT SET)'));
+    console.log('[EMAIL CONFIG] BREVO_API_KEY=' + (process.env.BREVO_API_KEY ? '(set)' : '(NOT SET)'));
     console.log('[EMAIL CONFIG] EMAIL_FROM=' + (process.env.EMAIL_FROM || '(not set)'));
+    console.log('[EMAIL CONFIG] EMAIL_FROM_NAME=' + (process.env.EMAIL_FROM_NAME || '(not set)'));
 
     require('./services/emailService')
       .verifySmtpConnection()

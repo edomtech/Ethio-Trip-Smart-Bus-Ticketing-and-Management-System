@@ -6,6 +6,6 @@ const ROLES = require('../constants/roles');
 
 router.get('/', getSettings);
 
-router.put('/', protect, authorize(ROLES.SUPER_ADMIN, ROLES.COMPANY_ADMIN, 'admin'), updateSettings);
+router.put('/', protect, authorize(ROLES.SUPER_ADMIN), updateSettings);
 
 module.exports = router;

@@ -16,9 +16,10 @@ const splitList = (value) =>
 const getConfiguredFrontendUrls = () => {
   const fromFrontendUrl = splitList(process.env.FRONTEND_URL);
   const fromFrontendUrls = splitList(process.env.FRONTEND_URLS);
+  const fromCorsAllowed = splitList(process.env.CORS_ALLOWED_ORIGINS);
 
   const unique = [];
-  [...fromFrontendUrl, ...fromFrontendUrls].forEach((url) => {
+  [...fromFrontendUrl, ...fromFrontendUrls, ...fromCorsAllowed].forEach((url) => {
     if (!unique.includes(url)) unique.push(url);
   });
   return unique;

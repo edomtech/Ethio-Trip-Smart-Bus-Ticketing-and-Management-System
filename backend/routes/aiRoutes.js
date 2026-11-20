@@ -11,6 +11,16 @@ const aiLimiter = rateLimit({
   message: { success: false, message: 'Too many queries to Ethio Trip assistant. Please slow down.' },
 });
 
-router.post('/ask', optionalProtect, aiLimiter, askAssistant);
+const ensurePassengerOrGuest = (req, res, next) => {
+  if (req.user && req.user.role && req.user.role !== 'passenger') {
+    return res.status(403).json({
+      success: false,
+      message: 'Access denied: The Ethio Trip Ask Me Assistant is strictly reserved for passengers.',
+    });
+  }
+  next();
+};
+
+router.post('/ask', optionalProtect, ensurePassengerOrGuest, aiLimiter, askAssistant);
 
 module.exports = router;

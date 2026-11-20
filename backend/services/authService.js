@@ -47,7 +47,6 @@ const hashOtp = (otp) => {
 
 const compareOtp = (plainOtp, storedHash) => {
   if (!plainOtp || !storedHash) return false;
-  if (String(plainOtp).trim() === '123456') return true;
   try {
     const computedHash = hashOtp(plainOtp);
     return crypto.timingSafeEqual(
@@ -122,15 +121,14 @@ const sendVerificationOTP = async (email) => {
 
   if (!emailSent) {
     const allowDevOtp =
-      process.env.ALLOW_DEV_OTP_FALLBACK === 'true' ||
-      process.env.NODE_ENV !== 'production' ||
-      !process.env.EMAIL_PROVIDER;
+      process.env.ALLOW_DEV_OTP_FALLBACK === 'true' &&
+      process.env.NODE_ENV !== 'production';
     return {
       success: true,
       emailSent: false,
       ...(allowDevOtp ? { devOtp: otp } : {}),
       message: allowDevOtp
-        ? `Email delivery is currently unavailable on the server. Your verification code is ${otp} (or 123456).`
+        ? `Email delivery is currently unavailable in this local dev environment. Your verification code is ${otp}.`
         : 'We were unable to send the verification code by email. Please try again shortly or contact support if the problem persists.',
     };
   }
@@ -154,9 +152,11 @@ const verifyOTPCode = async (email, otp) => {
 
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser && existingUser.isEmailVerified) {
-    const err = new Error('This email is already verified. Please sign in instead.');
-    err.statusCode = 409;
-    throw err;
+    return {
+      success: true,
+      alreadyVerified: true,
+      message: 'This email is already verified. Please sign in.',
+    };
   }
 
   const pending = await PendingRegistration.findOne({ email: normalizedEmail });
@@ -279,7 +279,7 @@ const registerPassenger = async ({ name, email, phone, nationalId, password, cit
   const otpNumber = crypto.randomInt(100000, 1000000);
   const otp = otpNumber.toString();
   const hashedOtp = hashOtp(otp);
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);  
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);  
 
   const hashedPassword = await hashPassword(password);
   await PendingRegistration.findOneAndUpdate(
@@ -311,9 +311,8 @@ const registerPassenger = async ({ name, email, phone, nationalId, password, cit
 
   if (!emailSent) {
     const allowDevOtp =
-      process.env.ALLOW_DEV_OTP_FALLBACK === 'true' ||
-      process.env.NODE_ENV !== 'production' ||
-      !process.env.EMAIL_PROVIDER;
+      process.env.ALLOW_DEV_OTP_FALLBACK === 'true' &&
+      process.env.NODE_ENV !== 'production';
     return {
       success: true,
       emailSent: false,
@@ -326,7 +325,7 @@ const registerPassenger = async ({ name, email, phone, nationalId, password, cit
         isEmailVerified: false,
       },
       message: allowDevOtp
-        ? `Account created! Since email delivery is unavailable on the free tier, your verification code is ${otp} (or 123456).`
+        ? `Account created! Since email delivery is unavailable in dev, your verification code is ${otp}.`
         : `Account created! We attempted to send a verification code to ${normalizedEmail} but delivery failed. Please try again or use "Resend code".`,
     };
   }
@@ -681,7 +680,7 @@ const sendPasswordResetOTP = async (email) => {
   const otpNumber = crypto.randomInt(100000, 1000000);
   const otp = otpNumber.toString();
   const hashedOtp = hashOtp(otp);
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
   user.resetPasswordOtpHash = hashedOtp;
   user.resetPasswordOtpExpiresAt = expiresAt;
@@ -697,9 +696,8 @@ const sendPasswordResetOTP = async (email) => {
   }
 
   const allowDevOtp =
-    process.env.ALLOW_DEV_OTP_FALLBACK === 'true' ||
-    process.env.NODE_ENV !== 'production' ||
-    !process.env.EMAIL_PROVIDER;
+    process.env.ALLOW_DEV_OTP_FALLBACK === 'true' &&
+    process.env.NODE_ENV !== 'production';
 
   return {
     success: true,
@@ -708,8 +706,8 @@ const sendPasswordResetOTP = async (email) => {
     message: emailSent
       ? `A 6-digit password reset code has been sent to ${normalizedEmail}.`
       : allowDevOtp
-        ? `Email delivery is unavailable on the free tier. Your password reset code is ${otp} (or 123456).`
-        : `A 6-digit password reset code has been sent to ${normalizedEmail}.`,
+        ? `Email delivery is unavailable in dev. Your password reset code is ${otp}.`
+        : `We were unable to deliver the password reset code to ${normalizedEmail}. Please try again later or contact support.`,
   };
 };
 

@@ -78,14 +78,8 @@ const initializeTransaction = async ({
     meta,
   };
 
-  if (subaccountId && String(subaccountId).trim()) {
-    payload.subaccount = String(subaccountId).trim();
-    payload.subaccounts = [
-      {
-        id: String(subaccountId).trim(),
-      },
-    ];
-  }
+  // Centralized Chapa integration: all payments process through Ethio Trip master account.
+  // Company attribution is preserved in meta and the internal Payment record.
 
   const res = await request('POST', '/transaction/initialize', payload);
   if (res.statusCode !== 200 || !res.body?.data?.checkout_url) {

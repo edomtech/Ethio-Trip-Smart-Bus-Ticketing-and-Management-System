@@ -18,6 +18,12 @@ const getPassengerDbContext = async (authenticatedUser) => {
     throw err;
   }
 
+  if (authenticatedUser.role && authenticatedUser.role !== 'passenger') {
+    const err = new Error('Access denied: Passenger context is only available for passenger accounts');
+    err.statusCode = 403;
+    throw err;
+  }
+
   const userId = authenticatedUser._id;
 
   const [

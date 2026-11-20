@@ -10,6 +10,10 @@
       "destination": "https://ethio-trip-smart-bus-ticketing-and-z9dl.onrender.com/health"
     },
     {
+      "source": "/ready",
+      "destination": "https://ethio-trip-smart-bus-ticketing-and-z9dl.onrender.com/ready"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

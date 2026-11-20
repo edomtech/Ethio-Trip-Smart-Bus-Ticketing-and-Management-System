@@ -75,7 +75,8 @@ const getMyAssignedSchedules = async (userOrId) => {
       .sort('date');
   }
 
-  if ((!schedules || schedules.length === 0) && userCompanyId) {
+  const isConductor = userOrId?.role === 'conductor';
+  if ((!schedules || schedules.length === 0) && userCompanyId && !isConductor) {
     const todayStr = new Date().toISOString().split('T')[0];
     schedules = await Schedule.find({ companyId: userCompanyId, date: { $gte: todayStr } })
       .populate('bus')
