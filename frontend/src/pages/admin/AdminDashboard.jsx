@@ -186,10 +186,16 @@ const AdminDashboard = () => {
 
       <aside className={`bg-gradient-to-b from-[#041f14] via-[#083321] to-[#02120b] text-white flex flex-col fixed top-0 bottom-0 left-0 z-[100] shadow-[4px_0_25px_rgba(0,0,0,0.15)] w-[265px] h-screen overflow-y-auto transition-transform duration-250 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center gap-3.5 px-6 pt-6 pb-5 border-b border-white/[0.08] shrink-0">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-[1.35rem] shadow-[0_4px_14px_rgba(16,185,129,0.4)] shrink-0"><FaBus /></div>
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-white flex items-center justify-center text-[1.35rem] shadow-[0_4px_14px_rgba(16,185,129,0.4)] shrink-0 overflow-hidden">
+            {company?.logo ? (
+              <img src={company.logo} alt={companyName} className="w-full h-full object-contain bg-white p-1" />
+            ) : (
+              <FaBus />
+            )}
+          </div>
           <div className="min-w-0">
             <h3 className="text-[1.1rem] font-black m-0 text-white tracking-tight truncate">{companyName}</h3>
-            <p className="text-[0.7rem] text-emerald-200 font-medium m-0 mt-0.5">{t('admin.portal', 'Company Admin')}</p>
+            <p className="text-[0.7rem] text-emerald-200 font-medium m-0 mt-0.5 truncate">{companyName} · {t('admin.portal', 'Company Admin')}</p>
           </div>
         </div>
 
@@ -404,7 +410,7 @@ const AdminDashboard = () => {
                       return (
                         <>
                           <svg viewBox="0 0 400 130" className="w-full h-full overflow-visible">
-                            <text x="24" y="10" fontSize="7" fill="#94a3b8" fontWeight="600" textAnchor="end">Birr (ETB)</text>
+                            <text x="24" y="10" fontSize="7" fill="#94a3b8" fontWeight="600" textAnchor="end">ETB</text>
                             <text x="24" y="22" fontSize="7" fill="#94a3b8" fontWeight="600" textAnchor="end">{Math.round(maxRev).toLocaleString()}</text>
                             <text x="24" y="48" fontSize="7" fill="#94a3b8" fontWeight="600" textAnchor="end">{Math.round(maxRev * 0.75).toLocaleString()}</text>
                             <text x="24" y="74" fontSize="7" fill="#94a3b8" fontWeight="600" textAnchor="end">{Math.round(maxRev * 0.5).toLocaleString()}</text>
@@ -608,46 +614,48 @@ const AdminDashboard = () => {
                       {t('admin.noBookingsRecorded', 'No bookings recorded yet for your company.')}
                     </div>
                   ) : (
-                    <table className="w-full border-collapse text-[0.78rem]">
-                      <thead>
-                        <tr className="text-left text-slate-500 border-b border-slate-100">
-                          <th className="pb-2 font-semibold">{t('ticket.ticketNo', 'Booking ID')}</th>
-                          <th className="pb-2 font-semibold">{t('ticket.route', 'Route')}</th>
-                          <th className="pb-2 font-semibold">{t('common.date', 'Date')}</th>
-                          <th className="pb-2 font-semibold">{t('common.amount', 'Amount')}</th>
-                          <th className="pb-2 font-semibold">{t('common.status', 'Status')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {bookings.slice(0, 4).map((b) => (
-                          <tr key={b._id} className="border-b border-slate-50">
-                            <td className="py-2 font-bold text-slate-900">
-                              {b.ticketNumber || 'BK-' + b._id?.slice(-6).toUpperCase()}
-                            </td>
-                            <td className="py-2 text-slate-700">
-                              {b.schedule?.route?.from || 'Origin'} → {b.schedule?.route?.to || 'Destination'}
-                            </td>
-                            <td className="py-2 text-slate-500">
-                              {b.schedule?.date || (b.createdAt && b.createdAt.split('T')[0]) || 'Recent'}
-                            </td>
-                            <td className="py-2 font-bold text-slate-900">
-                              Birr {(Number(b.totalPrice) || Number(b.totalAmount) || 0).toLocaleString()}
-                            </td>
-                            <td className="py-2">
-                              <span className={`text-[0.68rem] font-bold py-0.5 px-[7px] rounded-full ${
-                                b.status === 'confirmed' || b.status === 'CONFIRMED'
-                                  ? 'bg-emerald-50 text-emerald-500'
-                                  : b.status === 'cancelled' || b.status === 'CANCELLED'
-                                  ? 'bg-red-50 text-red-500'
-                                  : 'bg-amber-50 text-amber-600'
-                              }`}>
-                                {b.status}
-                              </span>
-                            </td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse text-[0.78rem]">
+                        <thead>
+                          <tr className="text-left text-slate-500 border-b border-slate-100">
+                            <th className="pb-2 font-semibold">{t('ticket.ticketNo', 'Booking ID')}</th>
+                            <th className="pb-2 font-semibold">{t('ticket.route', 'Route')}</th>
+                            <th className="pb-2 font-semibold">{t('common.date', 'Date')}</th>
+                            <th className="pb-2 font-semibold">{t('common.amount', 'Amount')}</th>
+                            <th className="pb-2 font-semibold">{t('common.status', 'Status')}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {bookings.slice(0, 4).map((b) => (
+                            <tr key={b._id} className="border-b border-slate-50">
+                              <td className="py-2 font-bold text-slate-900">
+                                {b.ticketNumber || 'BK-' + b._id?.slice(-6).toUpperCase()}
+                              </td>
+                              <td className="py-2 text-slate-700">
+                                {b.schedule?.route?.from || 'Origin'} → {b.schedule?.route?.to || 'Destination'}
+                              </td>
+                              <td className="py-2 text-slate-500">
+                                {b.schedule?.date || (b.createdAt && b.createdAt.split('T')[0]) || 'Recent'}
+                              </td>
+                              <td className="py-2 font-bold text-slate-900">
+                                Birr {(Number(b.totalPrice) || Number(b.totalAmount) || 0).toLocaleString()}
+                              </td>
+                              <td className="py-2">
+                                <span className={`text-[0.68rem] font-bold py-0.5 px-[7px] rounded-full ${
+                                  b.status === 'confirmed' || b.status === 'CONFIRMED'
+                                    ? 'bg-emerald-50 text-emerald-500'
+                                    : b.status === 'cancelled' || b.status === 'CANCELLED'
+                                    ? 'bg-red-50 text-red-500'
+                                    : 'bg-amber-50 text-amber-600'
+                                }`}>
+                                  {b.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </div>
               </div>

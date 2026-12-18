@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { FaPlus, FaEdit, FaTrash, FaTimes, FaSave, FaBus } from 'react-icons/fa';
+import { FaPlus, FaEdit, FaTrash, FaTimes, FaSave } from 'react-icons/fa';
 import { busAPI } from '../../../utils/api';
 import DataTable from '../../../components/DataTable';
 import { useNotification } from '../../../contexts/NotificationContext';
 import { MESSAGES } from '../../../constants/messages';
 import { useTranslation } from '../../../i18n';
+import { BUS_TYPES, ALL_BUS_AMENITIES, getBusTypeSpec, getBusFeatures } from '../../../constants/busTypes';
 
-const EMPTY = { busNumber: '', plateNumber: '', type: '', capacity: '', status: 'active' };
+const EMPTY = { busNumber: '', plateNumber: '', type: '', capacity: '', status: 'active', amenities: [], description: '' };
 
 const AdminBuses = () => {
   const { t } = useTranslation();
@@ -35,14 +36,42 @@ const AdminBuses = () => {
 
   const openAdd = () => { setForm(EMPTY); setModal('add'); };
   const openEdit = (bus) => {
+    const resolvedType = bus.type || 'Standard';
     setForm({
       busNumber: bus.busNumber || '',
       plateNumber: bus.plateNumber || '',
-      type: bus.type || '',
+      type: resolvedType,
       capacity: bus.capacity || '',
       status: bus.status || 'active',
+      amenities: getBusFeatures({ ...bus, type: resolvedType }),
+      description: bus.description || getBusTypeSpec(resolvedType).tagline,
     });
     setModal(bus);
+  };
+
+  const handleTypeChange = (selectedType) => {
+    if (!selectedType) {
+      setForm((prev) => ({ ...prev, type: '', amenities: [], description: '' }));
+      return;
+    }
+    const spec = getBusTypeSpec(selectedType);
+    setForm((prev) => ({
+      ...prev,
+      type: selectedType,
+      amenities: [...spec.features],
+      description: spec.tagline,
+    }));
+  };
+
+  const toggleAmenity = (feature) => {
+    setForm((prev) => {
+      const current = Array.isArray(prev.amenities) ? prev.amenities : [];
+      const exists = current.includes(feature);
+      return {
+        ...prev,
+        amenities: exists ? current.filter((item) => item !== feature) : [...current, feature],
+      };
+    });
   };
 
   const handleSave = async (e) => {
@@ -55,12 +84,20 @@ const AdminBuses = () => {
       notify.warning(MESSAGES.bus.plateRequired);
       return;
     }
+    if (!form.type) {
+      notify.warning({ title: 'Bus Type Required', description: 'Please select Standard, Luxury, or VIP bus type.' });
+      return;
+    }
     setSaving(true);
     try {
+      const resolvedType = form.type || 'Standard';
+      const spec = getBusTypeSpec(resolvedType);
       const payload = {
         ...form,
-        type: form.type || 'Standard',
+        type: resolvedType,
         capacity: form.capacity ? Number(form.capacity) : 45,
+        amenities: Array.isArray(form.amenities) ? form.amenities : spec.features,
+        description: form.description?.trim() || spec.tagline,
       };
       if (modal === 'add') {
         await busAPI.create(payload);
@@ -116,7 +153,7 @@ const AdminBuses = () => {
 
   const columns = [
     {
-      header: t('buses.busNumber', 'Bus Name / Model'),
+      header: t('buses.busNumber', 'Bus Name'),
       render: (bus) => (
         <div>
           <div className="font-extrabold text-slate-900">{bus.busNumber}</div>
@@ -134,8 +171,18 @@ const AdminBuses = () => {
     {
       header: t('buses.type', 'Type'),
       render: (bus) => {
-        const typeClass = (bus.type || 'Standard').toLowerCase();
-        return <span className={`eb-badge eb-badge-${typeClass}`}>{t(bus.type, bus.type)}</span>;
+        const spec = getBusTypeSpec(bus.type);
+        const features = getBusFeatures(bus);
+        return (
+          <div className="space-y-1">
+            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.72rem] font-extrabold border ${spec.badgeClass}`}>
+              {t(bus.type || 'Standard', bus.type || 'Standard')}
+            </span>
+            <div className="text-[0.68rem] text-slate-500">
+              {features.length} {t('buses.featuresIncluded', 'features included')}
+            </div>
+          </div>
+        );
       },
     },
     {
@@ -196,7 +243,7 @@ const AdminBuses = () => {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-[18px] w-full max-w-[440px] overflow-hidden shadow-2xl"
+            className="bg-white rounded-[18px] w-full max-w-[540px] max-h-[92vh] overflow-y-auto shadow-2xl"
           >
             <div className="bg-gradient-to-br from-eb-green to-[#046623] px-5 py-[18px] flex justify-between items-center">
               <div>
@@ -214,7 +261,7 @@ const AdminBuses = () => {
             </div>
             <form onSubmit={handleSave} className="p-5 flex flex-col gap-3">
               <div>
-                <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">{t('buses.busNumber', 'Bus Name / Model')} *</label>
+                <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">{t('buses.busNumber', 'Bus Name')} *</label>
                 <input
                   type="text"
                   value={form.busNumber}
@@ -237,14 +284,15 @@ const AdminBuses = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">{t('buses.type', 'Bus Type')}</label>
+                  <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">{t('buses.type', 'Bus Type')} *</label>
                   <select
                     value={form.type}
-                    onChange={(e) => setForm({ ...form, type: e.target.value })}
+                    onChange={(e) => handleTypeChange(e.target.value)}
+                    required
                     className="w-full px-3 py-2 border-[1.5px] border-slate-200 rounded-lg text-[0.9rem] focus:outline-none focus:border-eb-green"
                   >
                     <option value="">{t('buses.selectType', 'Select Bus Type')}</option>
-                    {['Standard', 'Luxury', 'VIP'].map((item) => (
+                    {BUS_TYPES.map((item) => (
                       <option key={item} value={item}>{t(item, item)}</option>
                     ))}
                   </select>
@@ -262,6 +310,38 @@ const AdminBuses = () => {
                   />
                 </div>
               </div>
+
+              {form.type && (
+                <div>
+                  <label className="text-[0.75rem] font-bold text-slate-500 block mb-1.5">
+                    {t('buses.amenities', 'Amenities')}
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ALL_BUS_AMENITIES.map((feat) => {
+                      const selectedAmenities = Array.isArray(form.amenities) ? form.amenities : [];
+                      const checked = selectedAmenities.includes(feat);
+                      return (
+                        <label
+                          key={feat}
+                          className={`inline-flex items-center gap-1.5 text-[0.74rem] px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-emerald-50 border-emerald-400 text-emerald-800 font-bold'
+                              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleAmenity(feat)}
+                            className="w-3.5 h-3.5 accent-emerald-600 rounded shrink-0"
+                          />
+                          <span>{feat}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div>
                 <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">{t('common.status', 'Status')}</label>
                 <select

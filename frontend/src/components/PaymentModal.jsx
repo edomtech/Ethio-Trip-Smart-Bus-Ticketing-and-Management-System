@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FaTimes, FaMobileAlt, FaUniversity, FaCreditCard, FaLock,
   FaCheckCircle, FaBus, FaShieldAlt, FaUpload, FaImage, FaClock, FaExclamationCircle
@@ -7,11 +7,20 @@ import { toast } from 'react-toastify';
 import { paymentAPI, bookingAPI } from '../utils/api';
 import { useTranslation } from '../i18n';
 
-const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
+const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess, onExpired }) => {
   const { t } = useTranslation();
-  const [method, setMethod] = useState('chapa');
-  const [phoneNumber, setPhoneNumber] = useState(booking?.passenger?.phone || '0911234567');
-  const [accountNumber, setAccountNumber] = useState('1000123456789');
+  const companyPm = booking?.companyId?.paymentMethods || booking?.schedule?.companyId?.paymentMethods || {};
+  const chapaEnabled = companyPm?.chapa?.enabled !== false && booking?.companyId?.payment?.enabled !== false;
+  const telebirrEnabled = companyPm?.telebirr?.enabled !== false;
+  const cbeEnabled = companyPm?.cbe?.enabled !== false;
+
+  const defaultMethod = chapaEnabled ? 'chapa' : (telebirrEnabled ? 'telebirr' : 'cbe');
+  const [method, setMethod] = useState(defaultMethod);
+  const [phoneNumber, setPhoneNumber] = useState(booking?.passenger?.phone || '');
+  const [accountNumber] = useState(companyPm?.cbe?.accountNumber || '1000123456789');
+  const companyTelebirrNumber = companyPm?.telebirr?.accountNumber || booking?.companyId?.phone || '0911234567';
+  const companyCbeAccount = companyPm?.cbe?.accountNumber || '1000123456789';
+
   const [receiptImage, setReceiptImage] = useState('');
   const [receiptNote, setReceiptNote] = useState('');
   const [transactionReference, setTransactionReference] = useState('');
@@ -20,8 +29,39 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [isReceiptSubmitted, setIsReceiptSubmitted] = useState(false);
   const [txnId, setTxnId] = useState('');
+  const [holdRemainingMs, setHoldRemainingMs] = useState(() =>
+    booking?.expiresAt ? Math.max(0, new Date(booking.expiresAt).getTime() - Date.now()) : null
+  );
+
+  useEffect(() => {
+    setMethod(defaultMethod);
+  }, [booking?._id, defaultMethod]);
+
+  useEffect(() => {
+    if (!booking?.expiresAt) {
+      setHoldRemainingMs(null);
+      return undefined;
+    }
+    const updateTimer = () => {
+      const diff = new Date(booking.expiresAt).getTime() - Date.now();
+      setHoldRemainingMs(Math.max(0, diff));
+    };
+    updateTimer();
+    const id = setInterval(updateTimer, 1000);
+    return () => clearInterval(id);
+  }, [booking?.expiresAt]);
 
   if (!booking) return null;
+
+  const isHoldExpired = holdRemainingMs !== null && holdRemainingMs <= 0 && !isReceiptSubmitted && !isSuccess;
+  const formatHoldTime = (ms) => {
+    if (ms === null) return '';
+    if (ms <= 0) return '00:00';
+    const totalSec = Math.ceil(ms / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
 
   const callbackSuccess = onSuccess || onPaymentSuccess;
   const amount = Number(booking.totalPrice) || Number(booking.totalAmount) || 600;
@@ -48,6 +88,11 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
 
   const handlePay = async (e) => {
     e.preventDefault();
+    if (isHoldExpired) {
+      toast.error('Your seat hold has expired and the booking was automatically cancelled. Please select seats again.');
+      if (onExpired) onExpired(booking._id);
+      return;
+    }
 
     setIsProcessing(true);
     try {
@@ -95,28 +140,34 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
   };
 
   const methods = [
-    {
-      key: 'chapa',
-      label: 'Chapa Gateway',
-      tag: 'Official Online',
-      desc: 'Pay online via Telebirr, CBE Birr, Awash, or Cards',
-      icon: <FaCreditCard />,
-      badge: 'Popular',
-    },
-    {
-      key: 'telebirr',
-      label: 'Telebirr Direct',
-      tag: 'Mobile Wallet',
-      desc: 'Pay directly via Telebirr account',
-      icon: <FaMobileAlt />,
-    },
-    {
-      key: 'cbe',
-      label: 'CBE Birr',
-      tag: 'Bank Transfer',
-      desc: 'Pay directly via Commercial Bank of Ethiopia',
-      icon: <FaUniversity />,
-    },
+    ...(chapaEnabled
+      ? [{
+          key: 'chapa',
+          label: 'Chapa Gateway',
+          tag: 'Official Online',
+          desc: 'Pay online via Telebirr, CBE Birr, Awash, or Cards',
+          icon: <FaCreditCard />,
+          badge: 'Popular',
+        }]
+      : []),
+    ...(telebirrEnabled
+      ? [{
+          key: 'telebirr',
+          label: 'Telebirr Direct',
+          tag: 'Mobile Wallet',
+          desc: `Pay directly via ${operatorName} Telebirr (${companyTelebirrNumber})`,
+          icon: <FaMobileAlt />,
+        }]
+      : []),
+    ...(cbeEnabled
+      ? [{
+          key: 'cbe',
+          label: 'CBE Birr',
+          tag: 'Bank Transfer',
+          desc: `Pay directly via ${operatorName} CBE (${companyCbeAccount})`,
+          icon: <FaUniversity />,
+        }]
+      : []),
   ];
 
   return (
@@ -153,27 +204,27 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
               <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-3.5 shadow-md shadow-amber-500/20">
                 <FaClock />
               </div>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Receipt Submitted to Agent!</h3>
+              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">{t('payment.receiptSubmittedTitle', 'Receipt Submitted to Agent!')}</h3>
               <p className="text-slate-500 dark:text-slate-400 text-xs my-2 max-w-sm mx-auto leading-relaxed">
-                Your payment receipt has been submitted to the ticketing agent. As soon as the agent verifies and approves your receipt, your E-Ticket will be confirmed.
+                {t('payment.receiptSubmittedDesc', 'Your payment receipt has been submitted to the ticketing agent. As soon as the agent verifies and approves your receipt, your E-Ticket will be confirmed.')}
               </p>
               <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-3.5 rounded-xl text-xs text-left space-y-1 mb-4">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Ticket Ref:</span>
+                  <span className="text-slate-500">{t('payment.ticketRef', 'Ticket Ref')}:</span>
                   <strong className="text-slate-900 dark:text-white font-mono">{booking.ticketNumber}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Amount:</span>
+                  <span className="text-slate-500">{t('amount', 'Amount')}:</span>
                   <strong className="text-emerald-600 font-bold">ETB {amount.toFixed(2)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Method:</span>
+                  <span className="text-slate-500">{t('payment.method', 'Method')}:</span>
                   <strong className="text-slate-900 dark:text-white uppercase">{method}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Status:</span>
+                  <span className="text-slate-500">{t('status', 'Status')}:</span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-100 text-amber-800">
-                    Awaiting Agent Approval
+                    {t('payment.awaitingApproval', 'Awaiting Agent Approval')}
                   </span>
                 </div>
               </div>
@@ -182,7 +233,7 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                 onClick={onClose}
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs cursor-pointer transition shadow-md shadow-emerald-600/20"
               >
-                Done
+                {t('common.done', 'Done')}
               </button>
             </div>
           ) : isSuccess ? (
@@ -190,16 +241,35 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
               <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-3.5 shadow-md shadow-emerald-500/20">
                 <FaCheckCircle />
               </div>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Payment Confirmed</h3>
+              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">{t('payment.paymentConfirmed', 'Payment Confirmed')}</h3>
               <p className="text-slate-500 dark:text-slate-400 text-xs my-1.5 mb-4">
-                Ref: <strong className="text-slate-900 dark:text-slate-200 font-mono">{txnId}</strong>
+                {t('ref', 'Ref')}: <strong className="text-slate-900 dark:text-slate-200 font-mono">{txnId}</strong>
               </p>
               <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 p-3.5 rounded-xl text-sm text-slate-700 dark:text-slate-300">
-                Total Paid: <strong className="text-emerald-600 dark:text-emerald-400 font-black">ETB {amount.toFixed(2)}</strong>
+                {t('total paid', 'Total Paid')}: <strong className="text-emerald-600 dark:text-emerald-400 font-black">ETB {amount.toFixed(2)}</strong>
               </div>
             </div>
           ) : (
             <form onSubmit={handlePay}>
+              {holdRemainingMs !== null && (
+                <div
+                  className={`mb-3.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 ${
+                    isHoldExpired
+                      ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
+                      : holdRemainingMs <= 120000
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 animate-pulse'
+                        : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <FaClock className="shrink-0" />
+                    {isHoldExpired
+                      ? 'Seat hold expired — booking auto-cancelled'
+                      : 'Seat hold expires in:'}
+                  </span>
+                  <span className="font-mono font-black text-sm">{formatHoldTime(holdRemainingMs)}</span>
+                </div>
+              )}
               {}
               {(() => {
                 const isRound = booking.tripType === 'round' || Boolean(booking.returnLeg?.schedule || (booking.returnLeg?.seats && booking.returnLeg.seats.length > 0));
@@ -211,7 +281,7 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                     <div className={`flex justify-between items-center ${discountAmt > 0 ? 'mb-2' : ''}`}>
                       <div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                          <span>{operatorName} · {t('seat(s)', 'Seat')} {seatsList}</span>
+                          <span>{operatorName} · {t('seat', 'Seat')} {seatsList}</span>
                           {isRound && (
                             <span className="bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold px-1.5 py-0.5 rounded">
                               {t('Round-Trip', 'Round-Trip')}
@@ -233,10 +303,12 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                     {discountAmt > 0 && (
                       <div className="border-t border-dashed border-slate-300 dark:border-slate-700 pt-2 mt-1 flex justify-between items-center text-xs">
                         <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                          ✓ {t('10% Round-Trip Discount Applied', '10% Round-Trip Discount Applied')}
+                          ✓ {booking.discountCode && booking.discountCode !== 'ROUNDTRIP10'
+                            ? `${t('payment.discountApplied', 'Discount Applied')} · ${booking.discountCode}`
+                            : t('10% Round-Trip Discount Applied', '10% Round-Trip Discount Applied')}
                         </span>
                         <span className="text-emerald-600 dark:text-emerald-400 font-extrabold">
-                          - ETB {discountAmt.toFixed(2)} ({t('Subtotal', 'Subtotal')}: ETB {baseFare.toFixed(2)})
+                          - ETB {discountAmt.toFixed(2)} · {t('Subtotal', 'Subtotal')}: ETB {baseFare.toFixed(2)}
                         </span>
                       </div>
                     )}
@@ -301,19 +373,19 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                 <div className="space-y-3.5 mb-4 p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40">
                   <div className="text-xs space-y-1">
                     <strong className="text-amber-900 dark:text-amber-300 block font-bold">
-                      {method === 'telebirr' ? '📱 Telebirr Transfer Instructions' : '🏦 CBE Bank Transfer Instructions'}
+                      {method === 'telebirr' ? `📱 ${t('payment.telebirrInstructions', 'Telebirr Transfer Instructions')}` : `🏦 ${t('payment.cbeInstructions', 'CBE Bank Transfer Instructions')}`}
                     </strong>
                     <p className="text-[11px] text-slate-600 dark:text-slate-400 m-0">
                       {method === 'telebirr'
-                        ? 'Transfer ETB ' + amount.toFixed(2) + ' to Telebirr Number: 0911234567 (Ethio Trip). Then upload the payment confirmation receipt/screenshot below.'
-                        : 'Transfer ETB ' + amount.toFixed(2) + ' to CBE Account: 1000123456789 (Ethio Trip Transport). Then upload the deposit slip/screenshot below.'}
+                        ? `${t('payment.transferEtb', 'Transfer ETB')} ${amount.toFixed(2)} to ${operatorName} Telebirr: ${companyTelebirrNumber}.`
+                        : `${t('payment.transferEtb', 'Transfer ETB')} ${amount.toFixed(2)} to ${operatorName} CBE Account: ${companyCbeAccount}.`}
                     </p>
                   </div>
 
                   {}
                   <div>
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1.5">
-                      Upload Payment Receipt *
+                      {t('payment.uploadReceipt', 'Upload Payment Receipt')} *
                     </label>
 
                     {receiptImage ? (
@@ -324,16 +396,16 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                           onClick={() => setReceiptImage('')}
                           className="absolute top-2 right-2 bg-rose-600 hover:bg-rose-700 text-white p-1.5 rounded-lg text-xs font-bold cursor-pointer transition"
                         >
-                          <FaTimes /> Remove
+                          <FaTimes /> {t('common.remove', 'Remove')}
                         </button>
                       </div>
                     ) : (
                       <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-emerald-500 rounded-xl cursor-pointer bg-white dark:bg-slate-800 transition">
                         <FaUpload className="text-2xl text-slate-400 mb-1.5" />
                         <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                          Click to select receipt screenshot/photo
+                          {t('payment.selectReceiptPhoto', 'Click to select receipt photo')}
                         </span>
-                        <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG up to 5MB</span>
+                        <span className="text-[10px] text-slate-400 mt-0.5">{t('payment.pngJpg5mb', 'PNG, JPG up to 5MB')}</span>
                         <input
                           type="file"
                           accept="image/*"
@@ -348,7 +420,7 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
-                        Transaction Reference ID
+                        {t('payment.transactionRefId', 'Transaction Reference ID')}
                       </label>
                       <input
                         type="text"
@@ -360,7 +432,7 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                     </div>
                     <div>
                       <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
-                        Paid Amount (ETB)
+                        {t('payment.paidAmountEtb', 'Paid Amount')}
                       </label>
                       <input
                         type="number"
@@ -375,13 +447,13 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
                   {}
                   <div>
                     <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block mb-1">
-                      Additional Note / Remarks (Optional)
+                      {t('payment.additionalRemarks', 'Additional Note')}
                     </label>
                     <input
                       type="text"
                       value={receiptNote}
                       onChange={e => setReceiptNote(e.target.value)}
-                      placeholder="e.g. Paid from Abyssinia / Telebirr confirmation code"
+                      placeholder={t('payment.remarksPlaceholder', 'e.g. Telebirr confirmation code')}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"
                     />
                   </div>
@@ -390,14 +462,14 @@ const PaymentModal = ({ booking, onClose, onSuccess, onPaymentSuccess }) => {
 
               <button
                 type="submit"
-                disabled={isProcessing}
+                disabled={isProcessing || isHoldExpired || methods.length === 0}
                 className={`w-full py-3.5 px-4 text-white rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition ${
                   method === 'chapa'
                     ? 'bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-600 hover:to-blue-500 shadow-blue-600/25'
                     : 'bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 shadow-emerald-600/25'
                 }`}
               >
-                <FaLock /> {isProcessing ? t('Processing...', 'Processing…') : method === 'chapa' ? `${t('pay with chapa', 'Pay with Chapa')} (ETB ${amount.toFixed(2)}) →` : `Send Receipt to Agent for Approval (ETB ${amount.toFixed(2)})`}
+                <FaLock /> {isHoldExpired ? 'Hold Expired — Select Seats Again' : isProcessing ? t('Processing...', 'Processing…') : method === 'chapa' ? `${t('pay with chapa', 'Pay with Chapa')} · ETB ${amount.toFixed(2)} →` : `${t('payment.sendReceiptToAgent', 'Send Receipt to Agent for Approval')} · ETB ${amount.toFixed(2)}`}
               </button>
             </form>
           )}

@@ -50,14 +50,11 @@ const TripComparison = ({ onSelectSchedule, schedules: propSchedules }) => {
 
   return (
     <div className="bg-white dark:bg-[#0d1b14] rounded-2xl p-5 border border-slate-200 dark:border-[#1e352b] shadow-sm space-y-4">
-      <div className="flex justify-between items-center flex-wrap gap-3.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+      <div className="flex justify-between items-center flex-wrap gap-3.5 pb-1">
         <div>
           <h3 className="m-0 text-lg font-extrabold text-slate-900 dark:text-white">
             {t('compare inter-city bus trips', 'Compare Inter-City Bus Trips')}
           </h3>
-          <p className="m-0 mt-1 text-slate-500 dark:text-slate-400 text-xs">
-            {t('compare participating operators by fare departure time and bus type', 'Compare participating Ethiopian bus operators by fare, departure time, bus type, and ratings')}
-          </p>
         </div>
 
         <div className="flex gap-2.5 flex-wrap">
@@ -111,10 +108,10 @@ const TripComparison = ({ onSelectSchedule, schedules: propSchedules }) => {
               <tr className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
                 <th className="p-3">{t('bus operator', 'Bus Operator')}</th>
                 <th className="p-3">{t('route & schedule', 'Route & Schedule')}</th>
-                <th className="p-3">{t('departure / arrival', 'Departure / Arrival')}</th>
+                <th className="p-3">{t('departure / arrival', 'Departure & Arrival')}</th>
                 <th className="p-3">{t('bus type', 'Bus Type')}</th>
                 <th className="p-3">{t('available seats', 'Available Seats')}</th>
-                <th className="p-3">{t('fare (etb)', 'Fare (ETB)')}</th>
+                <th className="p-3">{t('fare', 'Fare')}</th>
                 <th className="p-3">{t('rating', 'Rating')}</th>
                 <th className="p-3">{t('action', 'Action')}</th>
               </tr>
@@ -143,6 +140,11 @@ const TripComparison = ({ onSelectSchedule, schedules: propSchedules }) => {
                     <td className="p-3">
                       <div className="font-bold text-slate-900 dark:text-white">{s.route?.from || 'Addis Ababa'} ➔ {s.route?.to || 'Intercity'}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400">{t('date', 'Date')}: {s.date}</div>
+                      {s.boardingTerminal && (
+                        <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
+                          {t('schedule.boardingAt', 'Boarding')}: {s.boardingTerminal}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3">
                       <div className="font-bold text-slate-800 dark:text-slate-200">{s.departureTime || '06:00 AM'}</div>

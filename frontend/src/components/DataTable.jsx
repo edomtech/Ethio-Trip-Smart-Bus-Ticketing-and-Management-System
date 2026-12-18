@@ -139,7 +139,7 @@ const DataTable = ({
         {!loading && filteredData.length > 0 && pageSize > 0 && totalPages > 1 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 dark:border-[#1e352b] text-xs text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-900/40">
             <div>
-              {t('showing', 'Showing')} {(safePage - 1) * pageSize + 1} - {Math.min(safePage * pageSize, filteredData.length)} / {filteredData.length}
+              {t('showing', 'Showing')} {(safePage - 1) * pageSize + 1} - {Math.min(safePage * pageSize, filteredData.length)} of {filteredData.length}
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -151,7 +151,7 @@ const DataTable = ({
                 <FaChevronLeft className="text-[10px]" />
               </button>
               <span className="font-semibold text-slate-700 dark:text-slate-200">
-                {safePage} / {totalPages}
+                {safePage} of {totalPages}
               </span>
               <button
                 type="button"

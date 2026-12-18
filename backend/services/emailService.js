@@ -385,7 +385,7 @@ const getSmtpStatus = () => {
 };
 
 
-const sendOtpEmail = async (to, otp, recipientName = 'Passenger') => {
+const sendOtpEmail = async (to, otp, recipientName = 'Passenger', options = {}) => {
   const recipient = normalizeRecipient(to);
 
   if (!recipient) {
@@ -400,10 +400,22 @@ const sendOtpEmail = async (to, otp, recipientName = 'Passenger') => {
   const smtpUser = normalizeAddress(process.env.SMTP_USER);
   const fromAddress = buildFromAddress(smtpUser);
   const safeName = String(recipientName || 'Passenger').trim();
+  const isPasswordReset = options?.purpose === 'password_reset';
 
   const senderEmail = normalizeAddress(process.env.EMAIL_FROM) || smtpUser || PLATFORM.FALLBACK_SENDER;
 
-  const plainText = `Hello ${safeName},\n\nThank you for registering with ${PLATFORM.NAME}.\n\nYour email verification code is:\n\n${otp}\n\nThis code expires in 10 minutes. Do not share it with anyone.\n\nIf you did not request this verification code, you can ignore this email.\n\nThank you,\n${PLATFORM.NAME}`;
+  const headingTitle = isPasswordReset ? 'Reset Your Password' : 'Verify Your Email Address';
+  const introLine = isPasswordReset
+    ? `We received a request to reset the password for your ${PLATFORM.NAME} account`
+    : `Thank you for registering with ${PLATFORM.NAME}`;
+  const codeLabel = isPasswordReset
+    ? 'Your password reset verification code is:'
+    : 'Your email verification code is:';
+  const emailSubject = isPasswordReset
+    ? `${PLATFORM.NAME} — Password Reset Code`
+    : `${PLATFORM.NAME} — Email Verification Code`;
+
+  const plainText = `Hello ${safeName},\n\n${introLine}.\n\n${codeLabel}\n\n${otp}\n\nThis code expires in 10 minutes. Do not share it with anyone.\n\nIf you did not request this verification code, you can ignore this email.\n\nThank you,\n${PLATFORM.NAME}`;
 
   const htmlContent = `
     <div style="font-family: Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; color: #1e293b;">
@@ -411,15 +423,15 @@ const sendOtpEmail = async (to, otp, recipientName = 'Passenger') => {
         ${PLATFORM.NAME.toUpperCase()}
       </div>
       <h2 style="font-size: 18px; font-weight: 700; color: #0f172a; margin: 0 0 12px 0;">
-        Verify Your Email Address
+        ${headingTitle}
       </h2>
       <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 16px 0;">
         Hello <strong>${safeName}</strong>,<br>
-        Thank you for registering with ${PLATFORM.NAME}. This code was sent to
+        ${introLine}. This code was sent to
         <strong>${recipient}</strong>.
       </p>
       <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 16px 0;">
-        Your email verification code is:
+        ${codeLabel}
       </p>
       <div style="background: #f0fdf4; border: 2px dashed #10b981; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;">
         <span style="font-family: monospace, Courier, sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #047857;">
@@ -439,14 +451,14 @@ const sendOtpEmail = async (to, otp, recipientName = 'Passenger') => {
     </div>
   `;
 
-  console.log(`[EmailService] 📤 Sending "${PLATFORM.NAME}" verification code to passenger: ${recipient}`);
+  console.log(`[EmailService] 📤 Sending "${PLATFORM.NAME}" ${isPasswordReset ? 'password reset' : 'verification'} code to: ${recipient}`);
   try {
     const result = await sendMailResilient(
       {
         from: fromAddress,
         replyTo: smtpUser || fromAddress,
         to: recipient,
-        subject: `${PLATFORM.NAME} — Email Verification Code`,
+        subject: emailSubject,
         text: plainText,
         html: htmlContent,
         headers: {
@@ -455,7 +467,7 @@ const sendOtpEmail = async (to, otp, recipientName = 'Passenger') => {
           'Importance': 'high',
         },
       },
-      'OTP email'
+      isPasswordReset ? 'Password reset OTP email' : 'OTP email'
     );
 
     if (!result.configured) {

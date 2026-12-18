@@ -8,12 +8,16 @@ import { authAPI } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotification } from '../../contexts/NotificationContext';
 import { MESSAGES } from '../../constants/messages';
+import { useTranslation } from '../../i18n';
+import LanguageSelector from '../../components/LanguageSelector';
+import ThemeToggle from '../../components/ThemeToggle';
 
 const VerifyEmailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, login } = useAuth();
   const notify = useNotification();
+  const { t } = useTranslation();
 
   const emailFromState = location.state?.email || user?.email || '';
   const newlyRegistered = location.state?.newlyRegistered || false;
@@ -140,7 +144,10 @@ const VerifyEmailPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-5 font-poppins">
       <div className="bg-slate-800/95 backdrop-blur-xl border border-white/10 rounded-3xl p-8 sm:p-12 max-w-[490px] w-full shadow-2xl">
-        {}
+        <div className="flex items-center justify-end gap-2 mb-3">
+          <ThemeToggle />
+          <LanguageSelector variant="dark" />
+        </div>
         <div className="text-center mb-6">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-5 hover:opacity-90 transition">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
@@ -155,23 +162,23 @@ const VerifyEmailPage = () => {
             <FaShieldAlt className="text-2xl text-emerald-400" />
           </div>
           <h2 className="text-2xl font-extrabold text-white mb-2">
-            Verify Your Email
+            {t('auth.verifyYourEmail', 'Verify Your Email')}
           </h2>
           {sent ? (
             <div className="text-slate-300 text-sm">
-              <span>Verification code sent to </span>
+              <span>{t('auth.verificationCodeSentTo', 'Verification code sent to')} </span>
               <strong className="text-emerald-400 break-all">{email}</strong>
               <button
                 type="button"
                 onClick={() => setSent(false)}
                 className="ml-2 text-xs text-slate-400 hover:text-white underline cursor-pointer"
               >
-                (Change)
+                {t('common.change', 'Change')}
               </button>
             </div>
           ) : (
             <p className="text-slate-400 text-sm">
-              Enter your email and we will send a 6-digit verification code.
+              {t('auth.enterEmailForCode', 'Enter your email and we will send a 6-digit verification code.')}
             </p>
           )}
         </div>
@@ -187,7 +194,7 @@ const VerifyEmailPage = () => {
         {!sent ? (
           <div className="mb-5 space-y-3">
             <label className="block text-slate-300 text-xs font-semibold uppercase tracking-wide">
-              Email Address
+              {t('auth.emailAddress', 'Email Address')}
             </label>
             <div className="flex items-center gap-2.5 bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-2.5 focus-within:border-emerald-500 transition">
               <FaEnvelope className="text-slate-400 shrink-0 text-sm" />
@@ -195,7 +202,7 @@ const VerifyEmailPage = () => {
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="Enter your email address"
+                placeholder=""
                 className="w-full bg-transparent border-none text-white text-sm focus:outline-none placeholder-slate-500"
               />
             </div>
@@ -205,7 +212,7 @@ const VerifyEmailPage = () => {
               disabled={resending || !email.trim()}
               className="w-full py-3 px-4 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-bold rounded-xl text-sm transition shadow-lg shadow-emerald-600/25 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
             >
-              {resending ? 'Sending Code...' : <><FaEnvelope /> Send Verification Code</>}
+              {resending ? t('auth.sendingCode', 'Sending Code...') : <><FaEnvelope /> {t('auth.sendVerificationCode', 'Send Verification Code')}</>}
             </button>
             {emailFromState && (
               <div className="text-center">
@@ -214,7 +221,7 @@ const VerifyEmailPage = () => {
                   onClick={() => setSent(true)}
                   className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
                 >
-                  I already have my code, enter it now →
+                  {t('auth.alreadyHaveCode', 'I already have my code, enter it now →')}
                 </button>
               </div>
             )}
@@ -224,7 +231,7 @@ const VerifyEmailPage = () => {
           <form onSubmit={handleVerify}>
             <div className="mb-6">
               <label className="block text-slate-300 text-xs font-semibold mb-3 text-center uppercase tracking-wide flex items-center justify-center gap-1.5">
-                <FaKey className="text-emerald-400" /> Enter 6-Digit Code
+                <FaKey className="text-emerald-400" /> {t('auth.enterSixDigitCode', 'Enter 6-Digit Code')}
               </label>
               <div className="flex gap-2 sm:gap-2.5 justify-center" onPaste={handlePaste}>
                 {otp.map((digit, i) => (
@@ -256,14 +263,14 @@ const VerifyEmailPage = () => {
                   : 'bg-slate-700 text-slate-400 cursor-not-allowed'
               }`}
             >
-              {loading ? 'Verifying...' : <><FaCheckCircle /> Verify Email Address</>}
+              {loading ? t('auth.verifying', 'Verifying...') : <><FaCheckCircle /> {t('auth.verifyEmailAddress', 'Verify Email Address')}</>}
             </button>
 
             {}
             <div className="text-center text-sm">
               {countdown > 0 ? (
                 <span className="text-slate-400 text-xs">
-                  Resend code in <strong className="text-white">{countdown}s</strong>
+                  {t('auth.resendCodeIn', 'Resend code in')} <strong className="text-white">{countdown}s</strong>
                 </span>
               ) : (
                 <button
@@ -273,7 +280,7 @@ const VerifyEmailPage = () => {
                   className="text-emerald-400 hover:text-emerald-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <FaRedo className={resending ? 'animate-spin' : ''} />
-                  {resending ? 'Sending...' : 'Resend Verification Code'}
+                  {resending ? t('auth.sending', 'Sending...') : t('auth.resendVerificationCode', 'Resend Verification Code')}
                 </button>
               )}
             </div>

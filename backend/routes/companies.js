@@ -23,7 +23,7 @@ router.use(protect);
 router.post('/register', authorize('super_admin'), registerCompany);
 router.post('/', authorize('super_admin'), registerCompany);
 
-router.get('/my-company', authorize('company_admin', 'super_admin'), requireCompanyAccess, getMyCompany);
+router.get('/my-company', authorize('company_admin', 'company_staff', 'conductor', 'super_admin'), requireCompanyAccess, getMyCompany);
 router.put('/my-company', authorize('company_admin', 'super_admin'), requireCompanyAccess, updateCompanyProfile);
 
 router.get('/', authorize('super_admin'), getCompanies);

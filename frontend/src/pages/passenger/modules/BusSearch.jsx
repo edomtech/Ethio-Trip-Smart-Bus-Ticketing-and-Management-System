@@ -6,7 +6,7 @@ import {
   FaCreditCard, FaLock, FaExclamationTriangle, FaTimes, FaTag
 } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
-import { scheduleAPI, companyAPI, bookingAPI, paymentAPI, platformSettingAPI } from '../../../utils/api';
+import { scheduleAPI, companyAPI, bookingAPI, paymentAPI, platformSettingAPI, discountAPI } from '../../../utils/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useTranslation } from '../../../i18n';
 import { toast } from 'react-toastify';
@@ -14,24 +14,26 @@ import PaymentModal from '../../../components/PaymentModal';
 import SeatSelectorModal from '../../../components/SeatSelectorModal';
 import TicketModal from '../../../components/TicketModal';
 
-const DEFAULT_CITIES = [
-  'Addis Ababa', 'Dire Dawa', 'Mekelle', 'Hawassa', 'Bahir Dar',
-  'Gondar', 'Jimma', 'Jijiga', 'Adama', 'Dessie', 'Arba Minch', 'Harar'
-];
+import { DEFAULT_CITIES } from '../../../constants/cities';
 
 export const getCompanyLogo = (companyName, customLogo) => {
-  if (customLogo && typeof customLogo === 'string' && !customLogo.startsWith('http') && customLogo.startsWith('/')) {
+  if (
+    customLogo &&
+    typeof customLogo === 'string' &&
+    (customLogo.startsWith('http://') ||
+      customLogo.startsWith('https://') ||
+      customLogo.startsWith('data:image/') ||
+      customLogo.startsWith('/'))
+  ) {
     return customLogo;
   }
   const name = (companyName || '').toLowerCase();
   if (name.includes('selam')) return '/logos/selam_bus.png';
   if (name.includes('sky')) return '/logos/sky_bus.png';
   if (name.includes('abay')) return '/logos/abay_bus.png';
-  if (name.includes('ethio')) return '/logos/sky_bus.png';
   if (name.includes('zemen')) return '/logos/zemen_bus.png';
   if (name.includes('habesha')) return '/logos/habesha_bus.png';
-  if (customLogo && typeof customLogo === 'string' && customLogo.startsWith('/')) return customLogo;
-  return '/logos/sky_bus.png';
+  return null;
 };
 
 export const CompanyLogoBadge = ({ companyName, logo, size = 46 }) => {
@@ -43,7 +45,7 @@ export const CompanyLogoBadge = ({ companyName, logo, size = 46 }) => {
       className="rounded-xl bg-white border-[1.5px] border-slate-200 flex items-center justify-center overflow-hidden p-[3px] shrink-0 shadow-[0_2px_6px_rgba(0,0,0,0.04)]"
       style={{ width: size, height: size }}
     >
-      {!imgError ? (
+      {logoSrc && !imgError ? (
         <img
           src={logoSrc}
           alt={companyName || 'Bus Operator'}
@@ -65,12 +67,6 @@ export const CompanyLogoBadge = ({ companyName, logo, size = 46 }) => {
 const BusSearch = ({ onSelectSchedule }) => {
   const { user } = useAuth();
   const { t } = useTranslation();
-
-  const getFutureDateString = (days) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
-  };
 
   const [tripType, setTripType] = useState('oneway');
   const [fromCity, setFromCity] = useState('');
@@ -101,6 +97,12 @@ const BusSearch = ({ onSelectSchedule }) => {
   const [activeBookingForPayment, setActiveBookingForPayment] = useState(null);
   const [confirmedBookingForTicket, setConfirmedBookingForTicket] = useState(null);
   const [modalSchedule, setModalSchedule] = useState(null);
+  const [roundPromoCode, setRoundPromoCode] = useState('');
+  const [appliedRoundPromo, setAppliedRoundPromo] = useState(null);
+  const [roundPromoError, setRoundPromoError] = useState('');
+  const [applyingRoundPromo, setApplyingRoundPromo] = useState(false);
+  const [roundAgeError, setRoundAgeError] = useState('');
+  const [companyRoundPromos, setCompanyRoundPromos] = useState([]);
 
   const [roundPassengerForm, setRoundPassengerForm] = useState({
     fullName: user?.name || '',
@@ -130,7 +132,7 @@ const BusSearch = ({ onSelectSchedule }) => {
   }, []);
 
   useEffect(() => {
-    const handleVoiceSearch = (e) => {
+    const handleAssistantSearch = (e) => {
       const { origin, destination, date, passengers: pax } = e.detail || {};
       if (origin) setFromCity(origin);
       if (destination) setToCity(destination);
@@ -148,22 +150,24 @@ const BusSearch = ({ onSelectSchedule }) => {
           setOutboundSchedules(list);
           if (list.length > 0) {
             setFlowStep('oneway_results');
-            toast.success(`Voice AI: Found ${list.length} bus(es) for ${origin} → ${destination}!`);
+            toast.success(`Travel Assistant: Found ${list.length} buses for ${origin} → ${destination}!`);
           } else {
             toast.info(`No buses found for ${origin} → ${destination} on ${date || travelDate}.`);
             setFlowStep('search');
           }
         }).catch((err) => {
-          console.error('Voice search fetch error:', err);
+          console.error('Assistant search fetch error:', err);
         }).finally(() => {
           setLoading(false);
         });
       }
     };
 
-    window.addEventListener('ethiotrip_voice_search', handleVoiceSearch);
+    window.addEventListener('ethiotrip_ai_search', handleAssistantSearch);
+    window.addEventListener('ethiotrip_voice_search', handleAssistantSearch);
     return () => {
-      window.removeEventListener('ethiotrip_voice_search', handleVoiceSearch);
+      window.removeEventListener('ethiotrip_ai_search', handleAssistantSearch);
+      window.removeEventListener('ethiotrip_voice_search', handleAssistantSearch);
     };
   }, [travelDate]);
 
@@ -311,12 +315,81 @@ const BusSearch = ({ onSelectSchedule }) => {
     ? selectedReturnSchedule.selectedSeats
     : [];
 
-  const outboundPrice = (selectedOutboundSchedule?.price || 750) * (activeOutboundSeats.length || passengers);
-  const returnPrice = (selectedReturnSchedule?.price || 750) * (activeReturnSeats.length || passengers);
+  const outboundSeatsCount = activeOutboundSeats.length || 1;
+  const returnSeatsCount = activeReturnSeats.length || outboundSeatsCount;
+  const outboundPrice = (selectedOutboundSchedule?.price || 750) * outboundSeatsCount;
+  const returnPrice = (selectedReturnSchedule?.price || 750) * returnSeatsCount;
   const isRound = tripType === 'round' && selectedReturnSchedule;
   const subtotal = outboundPrice + (isRound ? returnPrice : 0);
-  const discountAmount = isRound ? Math.round(subtotal * 0.1) : 0;
-  const finalTotal = subtotal - discountAmount;
+
+  const lockedCompanyId = lockedCompany?.id || lockedCompany?.rawCompany?._id || selectedOutboundSchedule?.companyId?._id || selectedOutboundSchedule?.companyId || null;
+
+  useEffect(() => {
+    setAppliedRoundPromo(null);
+    setRoundPromoCode('');
+    setRoundPromoError('');
+    if (!lockedCompanyId || lockedCompanyId === 'c_default') {
+      setCompanyRoundPromos([]);
+      return;
+    }
+    discountAPI.getByCompany(lockedCompanyId)
+      .then((list) => {
+        const currentTrip = isRound ? 'round' : 'oneway';
+        const eligible = (Array.isArray(list) ? list : []).filter(
+          (d) => !d.tripType || d.tripType === 'all' || d.tripType === currentTrip
+        );
+        setCompanyRoundPromos(eligible);
+      })
+      .catch(() => setCompanyRoundPromos([]));
+  }, [lockedCompanyId, isRound]);
+
+  useEffect(() => {
+    if (!companyRoundPromos || companyRoundPromos.length === 0) return;
+    const autoPromo = companyRoundPromos.find((p) => !p.minAmount || subtotal >= Number(p.minAmount));
+    if (autoPromo) {
+      setAppliedRoundPromo((prev) => (prev?._id === autoPromo._id ? prev : autoPromo));
+      setRoundPromoCode(autoPromo.code);
+      setRoundPromoError('');
+    }
+  }, [companyRoundPromos, subtotal]);
+  const defaultRoundDiscount = isRound ? Math.round(subtotal * 0.1) : 0;
+  const promoRoundDiscount = appliedRoundPromo
+    ? (appliedRoundPromo.discountType === 'percentage'
+        ? Math.round((subtotal * appliedRoundPromo.discountValue) / 100)
+        : Math.min(Number(appliedRoundPromo.discountValue || 0), subtotal))
+    : 0;
+  const discountAmount = appliedRoundPromo ? promoRoundDiscount : defaultRoundDiscount;
+  const finalTotal = Math.max(0, subtotal - discountAmount);
+
+  const handleApplyRoundPromo = async () => {
+    const code = roundPromoCode.trim().toUpperCase();
+    if (!code) {
+      setRoundPromoError('Please enter a promo code');
+      return;
+    }
+    const compId = lockedCompany?.id || lockedCompany?.rawCompany?._id || selectedOutboundSchedule?.companyId?._id || selectedOutboundSchedule?.companyId;
+    setApplyingRoundPromo(true);
+    setRoundPromoError('');
+    try {
+      const res = await discountAPI.validate({
+        code,
+        companyId: compId && compId !== 'c_default' ? compId : undefined,
+        amount: subtotal,
+        tripType: isRound ? 'round' : 'oneway',
+        routeId: selectedOutboundSchedule?.route?._id || selectedOutboundSchedule?.route,
+      });
+      if (res?.valid && res?.discount) {
+        setAppliedRoundPromo(res.discount);
+        setRoundPromoCode(res.discount.code);
+        toast.success(`Promo "${res.discount.code}" applied!`);
+      }
+    } catch (err) {
+      setAppliedRoundPromo(null);
+      setRoundPromoError(err.message || 'Invalid or expired promo code');
+    } finally {
+      setApplyingRoundPromo(false);
+    }
+  };
 
   const handleConfirmAndPayRoundTrip = async () => {
     if (!selectedOutboundSchedule) {
@@ -336,12 +409,12 @@ const BusSearch = ({ onSelectSchedule }) => {
       ? selectedReturnSchedule.selectedSeats
       : [];
 
-    if (finalOutboundSeats.length < passengers) {
-      toast.error(`Please select ${passengers} seat(s) for the outbound trip`);
+    if (finalOutboundSeats.length === 0) {
+      toast.error('Please select at least 1 seat for the outbound trip');
       return;
     }
-    if (isRound && (!selectedReturnSchedule || finalReturnSeats.length < passengers)) {
-      toast.error(`Please select ${passengers} seat(s) for the return trip`);
+    if (isRound && (!selectedReturnSchedule || finalReturnSeats.length !== finalOutboundSeats.length)) {
+      toast.error(`Please select ${finalOutboundSeats.length} seats for the return trip to match your outbound seats`);
       return;
     }
 
@@ -357,6 +430,13 @@ const BusSearch = ({ onSelectSchedule }) => {
       toast.error('Contact phone is required. Please ensure your account has a phone number set.');
       return;
     }
+    const parsedAge = Number(roundPassengerForm.age);
+    if (!roundPassengerForm.age || Number.isNaN(parsedAge) || parsedAge < 18) {
+      setRoundAgeError('Incorrect age');
+      toast.error('Incorrect age');
+      return;
+    }
+    setRoundAgeError('');
 
     setIsProcessingPayment(true);
     try {
@@ -367,7 +447,7 @@ const BusSearch = ({ onSelectSchedule }) => {
         returnScheduleId: isRound ? selectedReturnSchedule._id : undefined,
         returnSeats: isRound ? finalReturnSeats.map(String) : undefined,
         discountAmount: discountAmount,
-        discountCode: isRound ? 'ROUNDTRIP10' : undefined,
+        discountCode: appliedRoundPromo ? appliedRoundPromo.code : (isRound ? 'ROUNDTRIP10' : undefined),
         baseFare: subtotal,
         totalPrice: finalTotal,
         passengerDetails: {
@@ -393,7 +473,7 @@ const BusSearch = ({ onSelectSchedule }) => {
     <div className="flex flex-col gap-6 pb-10 w-full">
       <div className="mx-auto w-full max-w-6xl">
         <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 transition-all">
-          <div className="flex items-center gap-2 mb-4 border-b border-slate-100 dark:border-slate-800 pb-3 flex-wrap">
+          <div className="flex items-center gap-2 mb-4 pb-1 flex-wrap">
             <button
               type="button"
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -470,7 +550,7 @@ const BusSearch = ({ onSelectSchedule }) => {
               </div>
             </div>
 
-            <div className="lg:col-span-2 flex flex-col gap-1">
+            <div className={tripType === 'round' ? 'lg:col-span-2 flex flex-col gap-1' : 'lg:col-span-3 flex flex-col gap-1'}>
               <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 {t('home.departureDate', 'Travel Date')}
               </label>
@@ -487,7 +567,7 @@ const BusSearch = ({ onSelectSchedule }) => {
             </div>
 
             {tripType === 'round' && (
-              <div className="lg:col-span-2 flex flex-col gap-1">
+              <div className="lg:col-span-3 flex flex-col gap-1">
                 <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   {t('home.returnDate', 'Return Date')}
                 </label>
@@ -503,22 +583,6 @@ const BusSearch = ({ onSelectSchedule }) => {
                 </div>
               </div>
             )}
-
-            <div className="lg:col-span-1 flex flex-col gap-1">
-              <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                {t('home.passengers', 'Seats')}
-              </label>
-              <div className="relative flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2.5 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
-                <FaUser className="text-slate-400 mr-1.5 shrink-0 text-xs" />
-                <select
-                  value={passengers}
-                  onChange={(e) => setPassengers(Number(e.target.value))}
-                  className="bg-transparent border-0 outline-none w-full text-xs font-semibold text-slate-800 dark:text-slate-100"
-                >
-                  {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n} className="dark:bg-slate-900">{n}</option>)}
-                </select>
-              </div>
-            </div>
 
             <div className={tripType === 'round' ? 'lg:col-span-12 mt-2' : 'lg:col-span-2'}>
               <button
@@ -595,20 +659,25 @@ const BusSearch = ({ onSelectSchedule }) => {
                       <div className="ml-2.5 bg-green-50 text-emerald-600 py-[3px] px-2 rounded-md text-[0.75rem] font-extrabold flex items-center gap-1.5">
                         <FaCouch /> {sch.availableSeats} {t('search.seatsLeft', 'Seats Left')}
                       </div>
+                      {sch.boardingTerminal && (
+                        <div className="text-[0.75rem] text-emerald-700 font-bold flex items-center gap-1">
+                          <FaMapMarkerAlt className="text-[11px]" /> {sch.boardingTerminal}
+                        </div>
+                      )}
                     </div>
 
                     <button
                       type="button"
                       onClick={() => {
                         if (onSelectSchedule) {
-                          onSelectSchedule({ ...sch, requiredSeatsCount: passengers });
+                          onSelectSchedule(sch);
                         } else {
-                          setModalSchedule({ ...sch, requiredSeatsCount: passengers });
+                          setModalSchedule(sch);
                         }
                       }}
                       className="py-2.5 px-[22px] bg-emerald-600 text-white border-none rounded-[10px] font-extrabold text-[0.88rem] cursor-pointer flex items-center gap-2 shadow-[0_4px_12px_rgba(5,150,105,0.25)] hover:bg-emerald-700 transition-all duration-150"
                     >
-                      {t('search.selectSeats', 'Select Seat(s)')} <FaArrowRight />
+                      {t('search.selectSeats', 'Select Seats')} <FaArrowRight />
                     </button>
                   </div>
                 </div>
@@ -660,9 +729,6 @@ const BusSearch = ({ onSelectSchedule }) => {
                 <h3 className="m-0 mb-1 text-[1.25rem] font-black text-slate-900">
                   {t('search.availableOperators', 'Available Bus Operators for')} {t(fromCity, fromCity)} ↔ {t(toCity, toCity)}
                 </h3>
-                <p className="m-0 text-slate-500 text-[0.85rem]">
-                  {t('search.selectCompanyPrompt', 'Select ONE company to lock your round-trip journey and secure maximum round-trip discounts.')}
-                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4.5">
@@ -733,7 +799,7 @@ const BusSearch = ({ onSelectSchedule }) => {
                     {t('search.outboundTripStep', 'OUTBOUND TRIP · STEP 1 OF 2')}
                   </span>
                   <h3 className="m-0 mt-0.5 text-[1.2rem] font-black text-emerald-950">
-                    {t(fromCity, fromCity)} → {t(toCity, toCity)} ({travelDate})
+                    {t(fromCity, fromCity)} → {t(toCity, toCity)} · {travelDate}
                   </h3>
                 </div>
 
@@ -746,7 +812,7 @@ const BusSearch = ({ onSelectSchedule }) => {
 
               <div className="flex flex-col gap-3.5">
                 <h4 className="m-0 mb-1 text-[0.95rem] font-extrabold text-slate-900">
-                  {t('search.chooseDepartureSchedule', 'Choose Departure Schedule')} ({outboundSchedules.length})
+                  {t('search.chooseDepartureSchedule', 'Choose Departure Schedule')}
                 </h4>
 
                 {outboundSchedules
@@ -800,6 +866,11 @@ const BusSearch = ({ onSelectSchedule }) => {
                             <div className="ml-2.5 bg-green-50 text-emerald-600 py-[3px] px-2 rounded-md text-[0.75rem] font-extrabold flex items-center gap-1.5">
                               <FaCouch /> {sch.availableSeats} {t('search.seatsLeft', 'Seats Left')}
                             </div>
+                            {sch.boardingTerminal && (
+                              <div className="text-[0.75rem] text-emerald-700 font-bold flex items-center gap-1">
+                                <FaMapMarkerAlt className="text-[11px]" /> {sch.boardingTerminal}
+                              </div>
+                            )}
                           </div>
 
                           <button
@@ -816,13 +887,13 @@ const BusSearch = ({ onSelectSchedule }) => {
                                   setFlowStep('return_select');
                                   const compId = lockedCompany?.id || lockedCompany?.rawCompany?._id || updatedSch?.companyId?._id || updatedSch?.companyId;
                                   fetchReturnSchedules(returnDate, compId);
-                                  toast.success(`Outbound seats (${confirmedSeats.join(', ')}) saved! Loading return trips...`);
+                                  toast.success(`Outbound seats ${confirmedSeats.join(', ')} saved! Loading return trips...`);
                                 }
                               });
                             }}
                             className="py-2.5 px-[22px] bg-[#078930] text-white border-none rounded-[10px] font-extrabold text-[0.88rem] cursor-pointer flex items-center gap-2 shadow-[0_4px_12px_rgba(7,137,48,0.25)] hover:bg-[#066d26] transition-all duration-150"
                           >
-                            {t('search.selectSeats', 'Select Outbound Seat(s)')} <FaArrowRight />
+                            {t('search.selectSeats', 'Select Outbound Seats')} <FaArrowRight />
                           </button>
                         </div>
                       </div>
@@ -838,7 +909,7 @@ const BusSearch = ({ onSelectSchedule }) => {
                 <div className="flex items-center gap-2">
                   <span className="text-green-600 text-[1.1rem]"><FaCheckCircle /></span>
                   <span className="text-[0.82rem] text-slate-900 font-bold">
-                    {t('search.outboundSaved', 'Outbound Saved')}: <strong>{t(fromCity, fromCity)} → {t(toCity, toCity)}</strong> ({travelDate}, {selectedOutboundSchedule?.departureTime}) · {t('booking.selectedSeats', 'Seat(s)')}: <strong>{(activeOutboundSeats.length > 0 ? activeOutboundSeats : selectedOutboundSeats).join(', ')}</strong>
+                    {t('search.outboundSaved', 'Outbound Saved')}: <strong>{t(fromCity, fromCity)} → {t(toCity, toCity)}</strong> · {travelDate} · {selectedOutboundSchedule?.departureTime} · {t('booking.selectedSeats', 'Seats')}: <strong>{(activeOutboundSeats.length > 0 ? activeOutboundSeats : selectedOutboundSeats).join(', ')}</strong>
                   </span>
                 </div>
                 <button
@@ -856,7 +927,7 @@ const BusSearch = ({ onSelectSchedule }) => {
                     {t('search.returnTripStep', 'RETURN TRIP · STEP 2 OF 2')}
                   </span>
                   <h3 className="m-0 mt-0.5 text-[1.2rem] font-black text-amber-950">
-                    {t(toCity, toCity)} → {t(fromCity, fromCity)} ({returnDate})
+                    {t(toCity, toCity)} → {t(fromCity, fromCity)} · {returnDate}
                   </h3>
                 </div>
 
@@ -905,7 +976,7 @@ const BusSearch = ({ onSelectSchedule }) => {
               ) : (
                 <div className="flex flex-col gap-3.5">
                   <h4 className="m-0 mb-1 text-[0.95rem] font-extrabold text-slate-900">
-                    {t('search.chooseReturnSchedule', 'Choose Return Schedule')} ({returnSchedules.length})
+                    {t('search.chooseReturnSchedule', 'Choose Return Schedule')}
                   </h4>
 
                   {returnSchedules.map((sch) => {
@@ -953,6 +1024,11 @@ const BusSearch = ({ onSelectSchedule }) => {
                             <div className="ml-2.5 bg-green-50 text-emerald-600 py-[3px] px-2 rounded-md text-[0.75rem] font-extrabold flex items-center gap-1.5">
                               <FaCouch /> {sch.availableSeats} {t('search.seatsLeft', 'Seats Left')}
                             </div>
+                            {sch.boardingTerminal && (
+                              <div className="text-[0.75rem] text-emerald-700 font-bold flex items-center gap-1">
+                                <FaMapMarkerAlt className="text-[11px]" /> {sch.boardingTerminal}
+                              </div>
+                            )}
                           </div>
 
                           <button
@@ -967,13 +1043,13 @@ const BusSearch = ({ onSelectSchedule }) => {
                                   setSelectedReturnSeats(confirmedSeats);
                                   setModalSchedule(null);
                                   setFlowStep('review');
-                                  toast.success(`Return seats (${confirmedSeats.join(', ')}) saved! Please enter passenger details.`);
+                                  toast.success(`Return seats ${confirmedSeats.join(', ')} saved! Please enter passenger details.`);
                                 }
                               });
                             }}
                             className="py-2.5 px-[22px] bg-[#078930] text-white border-none rounded-[10px] font-extrabold text-[0.88rem] cursor-pointer flex items-center gap-2 shadow-[0_4px_12px_rgba(7,137,48,0.25)] hover:bg-[#066d26] transition-all duration-150"
                           >
-                            {t('search.selectSeats', 'Select Return Seat(s)')} <FaArrowRight />
+                            {t('search.selectSeats', 'Select Return Seats')} <FaArrowRight />
                           </button>
                         </div>
                       </div>
@@ -987,7 +1063,7 @@ const BusSearch = ({ onSelectSchedule }) => {
           {flowStep === 'review' && (
             <div className="max-w-[1040px] mx-auto w-full">
               <div className="bg-white rounded-3xl border border-[1.5px] border-slate-200 p-[26px] md:p-[30px] shadow-[0_10px_30px_rgba(0,0,0,0.06)]">
-                <div className="flex justify-between items-center mb-5 border-b border-slate-100 pb-3.5 flex-wrap gap-3">
+                <div className="flex justify-between items-center mb-5 pb-1 flex-wrap gap-3">
                   <div className="flex items-center gap-3.5">
                     {lockedCompany && (
                       <CompanyLogoBadge companyName={lockedCompany.companyName} logo={lockedCompany.logo} size={50} />
@@ -1019,13 +1095,20 @@ const BusSearch = ({ onSelectSchedule }) => {
                     </div>
 
                     <div className="flex flex-col gap-3.5">
+                      <div>
+                        <label className="block text-[0.8rem] font-bold text-slate-700 mb-1">
+                          {t('passenger.passengerCount', 'Number of Passengers')}
+                        </label>
+                        <div className="flex items-center justify-between px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50 text-xs font-extrabold text-emerald-800">
+                          <span>{outboundSeatsCount} {outboundSeatsCount === 1 ? t('passenger.passenger', 'Passenger') : t('passenger.passengers', 'Passengers')}</span>
+                          <span className="text-emerald-600">{t('booking.selectedSeats', 'Selected Seats')}: {activeOutboundSeats.join(', ')}</span>
+                        </div>
+                      </div>
+
                       <div className="bg-blue-50 border border-blue-200 rounded-[10px] p-2.5 px-3.5 flex items-start gap-2.5">
                         <span className="text-[1.1rem]">🔒</span>
                         <div>
-                          <div className="text-[0.8rem] font-extrabold text-blue-700 mb-0.5">{t('search.accountInfoLocked', 'Account Information (Locked)')}</div>
-                          <div className="text-[0.75rem] text-blue-500">
-                            {t('search.accountInfoHint', 'Auto-filled from your account. Only Gender and Age can be changed.')}
-                          </div>
+                          <div className="text-[0.8rem] font-extrabold text-blue-700 mb-0.5">{t('search.accountInfoLocked', 'Account Information')}</div>
                         </div>
                       </div>
 
@@ -1068,7 +1151,7 @@ const BusSearch = ({ onSelectSchedule }) => {
 
                         <div>
                           <label className="block text-[0.8rem] font-bold text-slate-700 mb-1">
-                            {t('forms.email', 'Email (Optional)')}
+                            {t('forms.email', 'Email')}
                           </label>
                           <input
                             type="email"
@@ -1097,17 +1180,31 @@ const BusSearch = ({ onSelectSchedule }) => {
 
                         <div>
                           <label className="block text-[0.8rem] font-bold text-slate-700 mb-1">
-                            {t('forms.age', 'Age (Optional)')} <span className="text-[0.7rem] text-emerald-600 bg-green-100 py-0.5 px-1.5 rounded ml-1">{t('forms.editable', 'Editable')}</span>
+                            {t('forms.age', 'Age')} <span className="text-red-500">*</span>
                           </label>
                           <input
                             type="number"
+                            required
                             min="1"
                             max="120"
                             placeholder=""
                             value={roundPassengerForm.age}
-                            onChange={e => setRoundPassengerForm({ ...roundPassengerForm, age: e.target.value })}
-                            className="w-full py-2.5 px-3 rounded-lg border border-[1.5px] border-green-300 text-[0.9rem] outline-none bg-white box-border focus:border-green-500"
+                            onChange={e => {
+                              const val = e.target.value;
+                              setRoundPassengerForm({ ...roundPassengerForm, age: val });
+                              if (!val || Number(val) < 18) {
+                                setRoundAgeError('Incorrect age');
+                              } else {
+                                setRoundAgeError('');
+                              }
+                            }}
+                            className={`w-full py-2.5 px-3 rounded-lg border border-[1.5px] text-[0.9rem] outline-none bg-white box-border focus:border-green-500 ${
+                              roundAgeError ? 'border-rose-500' : 'border-green-300'
+                            }`}
                           />
+                          {roundAgeError && (
+                            <p className="text-[11px] font-bold text-rose-600 mt-1 mb-0">{roundAgeError}</p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1123,7 +1220,7 @@ const BusSearch = ({ onSelectSchedule }) => {
                       </div>
                       <div className="font-black text-[1rem] text-slate-900">{t(fromCity, fromCity)} → {t(toCity, toCity)}</div>
                       <div className="text-[0.78rem] text-slate-600 mt-1">
-                        📅 {travelDate} ({selectedOutboundSchedule?.departureTime}) · 💺 {t('booking.selectedSeats', 'Seats')}: <strong className="text-emerald-600">{(activeOutboundSeats.length > 0 ? activeOutboundSeats : selectedOutboundSeats).join(', ')}</strong>
+                        📅 {travelDate} · {selectedOutboundSchedule?.departureTime} · 💺 {t('booking.selectedSeats', 'Seats')}: <strong className="text-emerald-600">{(activeOutboundSeats.length > 0 ? activeOutboundSeats : selectedOutboundSeats).join(', ')}</strong>
                       </div>
                     </div>
 
@@ -1136,18 +1233,45 @@ const BusSearch = ({ onSelectSchedule }) => {
                       </div>
                       <div className="font-black text-[1rem] text-slate-900">{t(toCity, toCity)} → {t(fromCity, fromCity)}</div>
                       <div className="text-[0.78rem] text-slate-600 mt-1">
-                        📅 {returnDate} ({selectedReturnSchedule?.departureTime}) · 💺 {t('booking.selectedSeats', 'Seats')}: <strong className="text-amber-600">{(activeReturnSeats.length > 0 ? activeReturnSeats : selectedReturnSeats).join(', ')}</strong>
+                        📅 {returnDate} · {selectedReturnSchedule?.departureTime} · 💺 {t('booking.selectedSeats', 'Seats')}: <strong className="text-amber-600">{(activeReturnSeats.length > 0 ? activeReturnSeats : selectedReturnSeats).join(', ')}</strong>
                       </div>
                     </div>
 
                     <div className="bg-white rounded-2xl p-4 border border-slate-200">
+                      <div className="mb-3 pb-1 space-y-1.5">
+                        <label className="text-[0.75rem] font-bold text-slate-600 flex items-center gap-1.5">
+                          <FaTag className="text-emerald-600" /> {t('promo code', 'Have a Promo Code?')}
+                        </label>
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={roundPromoCode}
+                            onChange={(e) => { setRoundPromoCode(e.target.value.toUpperCase()); setRoundPromoError(''); }}
+                            placeholder=""
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-extrabold uppercase text-slate-900 outline-none focus:border-emerald-500"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleApplyRoundPromo}
+                            disabled={applyingRoundPromo}
+                            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer border-0 disabled:opacity-60"
+                          >
+                            {applyingRoundPromo ? '...' : t('apply', 'Apply')}
+                          </button>
+                        </div>
+                        {roundPromoError && <div className="text-[0.72rem] text-red-500 font-semibold">{roundPromoError}</div>}
+                      </div>
                       <div className="flex justify-between text-[0.85rem] text-slate-500 mb-1.5">
-                        <span>{t('search.subtotal2Trips', 'Subtotal (2 Trips):')}</span>
+                        <span>{t('search.subtotal2Trips', 'Subtotal:')}</span>
                         <span className="font-bold text-slate-900">ETB {subtotal}</span>
                       </div>
                       {discountAmount > 0 && (
                         <div className="flex justify-between text-[0.85rem] text-green-600 font-extrabold mb-1.5">
-                          <span>{t('search.roundTripDiscountLabel', '10% Round-Trip Discount:')}</span>
+                          <span>
+                            {appliedRoundPromo
+                              ? `${appliedRoundPromo.code} · ${appliedRoundPromo.discountType === 'percentage' ? `${appliedRoundPromo.discountValue}%` : `ETB ${appliedRoundPromo.discountValue}`} OFF:`
+                              : t('search.roundTripDiscountLabel', '10% Round-Trip Discount:')}
+                          </span>
                           <span>- ETB {discountAmount}</span>
                         </div>
                       )}
@@ -1172,7 +1296,7 @@ const BusSearch = ({ onSelectSchedule }) => {
                         disabled={isProcessingPayment}
                         className="flex-[2] p-3.5 bg-[#078930] text-white border-none rounded-xl font-black text-[0.95rem] cursor-pointer flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(7,137,48,0.3)] hover:bg-[#066d26] transition-colors disabled:cursor-not-allowed disabled:opacity-75"
                       >
-                        <FaCreditCard /> {isProcessingPayment ? t('common.loading', 'Reserving…') : `${t('common.payNow', 'Pay Now')} (ETB ${finalTotal}) →`}
+                        <FaCreditCard /> {isProcessingPayment ? t('common.loading', 'Reserving…') : `${t('common.payNow', 'Pay Now')} · ETB ${finalTotal} →`}
                       </button>
                     </div>
                   </div>
@@ -1186,7 +1310,7 @@ const BusSearch = ({ onSelectSchedule }) => {
       {modalSchedule && (
         <SeatSelectorModal
           schedule={modalSchedule}
-          requiredSeatsCount={passengers}
+          requiredSeatsCount={modalSchedule._mode === 'return' ? activeOutboundSeats.length : undefined}
           titlePrefix={modalSchedule._mode === 'outbound' ? t('ticket.outboundTrip', 'Outbound Trip') : modalSchedule._mode === 'return' ? t('ticket.returnTrip', 'Return Trip') : ''}
           onSeatsSelectedOnly={modalSchedule.onSeatsSelected}
           onClose={() => setModalSchedule(null)}
@@ -1201,6 +1325,10 @@ const BusSearch = ({ onSelectSchedule }) => {
         <PaymentModal
           booking={activeBookingForPayment}
           onClose={() => setActiveBookingForPayment(null)}
+          onExpired={() => {
+            setActiveBookingForPayment(null);
+            handleSearch();
+          }}
           onSuccess={(paidBooking) => {
             const confirmed = paidBooking || activeBookingForPayment;
             setActiveBookingForPayment(null);

@@ -105,9 +105,6 @@ const ReceiptVerification = () => {
             <h1 className="text-xl font-black text-slate-900 m-0">
               {t('agent.receiptApprovalsTitle', 'Payment Receipt Approvals')}
             </h1>
-            <p className="text-xs text-slate-500 m-0 mt-0.5">
-              {t('agent.receiptApprovalsSub', 'Review passenger-uploaded payment receipts (Telebirr, CBE Birr) and approve to issue digital tickets.')}
-            </p>
           </div>
         </div>
 

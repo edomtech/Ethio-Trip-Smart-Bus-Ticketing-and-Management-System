@@ -8,6 +8,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useNotification } from '../../../contexts/NotificationContext';
 import { MESSAGES } from '../../../constants/messages';
 import { useTranslation } from '../../../i18n';
+import { DEFAULT_CITIES as BASE_CITIES } from '../../../constants/cities';
 
 const ROWS = [
   { key: 1,  left: [1],       right: [2, 3] },
@@ -24,10 +25,7 @@ const ROWS = [
   { key: 12, left: [44],      right: [45], isBack: true },
 ];
 
-const DEFAULT_CITIES = [
-  'All Cities', 'Addis Ababa', 'Dire Dawa', 'Mekelle', 'Hawassa',
-  'Bahir Dar', 'Jimma', 'Adama', 'Gondar', 'Dessie', 'Jijiga',
-];
+const DEFAULT_CITIES = ['All Cities', ...BASE_CITIES];
 
 const SeatView = ({ num, bookedSeats, t }) => {
   const isBooked = bookedSeats.includes(num) || bookedSeats.includes(String(num));
@@ -92,7 +90,7 @@ const SeatLayoutModal = ({ schedule, onClose }) => {
               {t(schedule?.route?.from, schedule?.route?.from || '—')} → {t(schedule?.route?.to, schedule?.route?.to || '—')}
             </div>
             <div className="text-[0.78rem] text-white/75 mt-1">
-              {t('admin.bus', 'Bus')} {schedule?.bus?.busNumber} ({schedule?.bus?.type || 'Luxury'}) · {schedule?.date} · {schedule?.departureTime}
+              {t('admin.bus', 'Bus')} {schedule?.bus?.busNumber} · {schedule?.bus?.type || 'Luxury'} · {schedule?.date} · {schedule?.departureTime}
             </div>
           </div>
           <button
@@ -278,23 +276,20 @@ const SeatAvailability = () => {
           <h2 className="m-0 font-black text-[1.35rem] text-slate-900 flex items-center gap-2.5">
             <FaEye className="text-eb-green" /> {t('agent.seatAvailability', 'Seat Availability Monitor')}
           </h2>
-          <p className="mt-1 mb-0 text-slate-500 text-[0.84rem]">
-            {t('agent.seatAvailabilitySub', 'Monitor real-time seat reservation layout and capacity across scheduled company buses.')}
-          </p>
         </div>
         <button
           onClick={fetchSchedules}
           disabled={loading}
           className="py-[9px] px-[18px] bg-eb-green hover:bg-[#067328] text-white border-0 rounded-lg font-extrabold text-[0.84rem] cursor-pointer flex items-center gap-[7px] shadow-[0_2px_8px_rgba(7,137,48,0.2)] transition-colors disabled:opacity-50"
         >
-          <FaSync className={loading ? 'fa-spin' : ''} /> {t('agent.refreshAvailability', 'Refresh Availability')}
+          <FaSync className={loading ? 'animate-spin' : ''} /> {t('agent.refreshAvailability', 'Refresh Availability')}
         </button>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3.5">
           <div className="col-span-1 sm:col-span-2">
-            <label className={labelClass}>{t('agent.searchBusFilter', 'Search by Bus Name / Number / Plate / Route')}</label>
+            <label className={labelClass}>{t('agent.searchBusFilter', 'Search Bus, Plate or Route')}</label>
             <div className="relative">
               <FaSearch className="absolute left-3 top-3 text-slate-400" />
               <input
@@ -358,7 +353,7 @@ const SeatAvailability = () => {
 
         {loading ? (
           <div className="text-center py-16 px-5 bg-white rounded-2xl border border-slate-200 text-slate-500 shadow-sm">
-            <FaSync className="fa-spin text-[2rem] text-eb-green mb-3 mx-auto" />
+            <FaSync className="animate-spin text-[2rem] text-eb-green mb-3 mx-auto" />
             <p className="m-0 font-bold">{t('agent.loadingSeatData', 'Loading seat availability data...')}</p>
           </div>
         ) : filteredSchedules.length === 0 ? (
@@ -405,6 +400,9 @@ const SeatAvailability = () => {
                           </span>
                           <span><FaCalendarAlt className="text-eb-green mr-1 inline" />{sch.date}</span>
                           <span><FaClock className="text-eb-green mr-1 inline" />{sch.departureTime}</span>
+                          {sch.boardingTerminal && (
+                            <span className="text-emerald-700 font-semibold"><FaMapMarkerAlt className="text-eb-green mr-1 inline" />{sch.boardingTerminal}</span>
+                          )}
                         </div>
                       </div>
                     </div>

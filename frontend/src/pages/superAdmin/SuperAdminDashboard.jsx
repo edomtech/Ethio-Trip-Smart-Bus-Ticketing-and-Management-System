@@ -10,6 +10,8 @@ import NotificationPanel from '../../components/NotificationPanel';
 import ThemeToggle from '../../components/ThemeToggle';
 import { useNotification } from '../../contexts/NotificationContext';
 import { MESSAGES, PASSWORD_MIN_LENGTH } from '../../constants/messages';
+import { validators } from '../../utils/validation';
+import { DEFAULT_CITIES } from '../../constants/cities';
 import {
   FaBuilding, FaPlus, FaCog, FaHistory, FaShieldAlt, FaSignOutAlt,
   FaSearch, FaEdit, FaEye, FaPrint, FaDownload, FaCheckCircle,
@@ -230,11 +232,9 @@ const SuperAdminDashboard = () => {
       notify.warning(MESSAGES.company.adminRequired);
       return;
     }
-    if (companyForm.adminPassword.length < PASSWORD_MIN_LENGTH) {
-      notify.warning({
-        title: 'Password Too Short',
-        description: `Company Admin password must be at least ${PASSWORD_MIN_LENGTH} characters.`,
-      });
+    const adminPwErr = validators.password(companyForm.adminPassword);
+    if (adminPwErr) {
+      notify.warning(adminPwErr);
       return;
     }
 
@@ -491,13 +491,13 @@ const SuperAdminDashboard = () => {
   const sidebarItems = [
     { id: 'dashboard', label: t('nav.dashboard', 'Dashboard'), icon: <FaChartLine /> },
     { section: t('bus companies', 'BUS COMPANIES') },
-    { id: 'company_approvals', label: 'Company Approvals', icon: <FaCheckCircle />, badge: pendingCompaniesCount },
+    { id: 'company_approvals', label: t('superAdmin.companyApprovals', 'Company Approvals'), icon: <FaCheckCircle />, badge: pendingCompaniesCount },
     { id: 'companies', label: t('registered companies', 'Registered Companies'), icon: <FaBuilding /> },
     { id: 'register_company', label: t('register bus company', 'Register Bus Company'), icon: <FaPlus /> },
     { section: t('platform governance', 'PLATFORM GOVERNANCE') },
     { id: 'platform_settings', label: t('platform settings', 'Platform Settings'), icon: <FaCog /> },
     { id: 'reports', label: t('platform reports', 'Platform Reports'), icon: <FaFileInvoice /> },
-    { id: 'question_desk', label: 'Question Desk & Inquiries', icon: <FaHeadset /> },
+    { id: 'question_desk', label: t('superAdmin.questionDesk', 'Question Desk & Inquiries'), icon: <FaHeadset /> },
     { id: 'audit_logs', label: t('audit log & history', 'Audit Log & History'), icon: <FaHistory /> },
   ];
 
@@ -527,7 +527,7 @@ const SuperAdminDashboard = () => {
             </div>
             <div className="flex flex-col min-w-0">
               <h2 className="m-0 text-[0.98rem] font-extrabold text-white tracking-tight truncate">Ethio Trip</h2>
-              <p className="m-0 text-[0.7rem] text-blue-400 font-medium">Platform Admin Portal</p>
+              <p className="m-0 text-[0.7rem] text-blue-400 font-medium">{t('platform admin portal', 'Platform Admin Portal')}</p>
             </div>
           </div>
 
@@ -573,7 +573,7 @@ const SuperAdminDashboard = () => {
               </div>
               <div className="flex flex-col min-w-0">
                 <h4 className="m-0 text-[0.82rem] font-bold text-white truncate">{formatAdminName(user?.name)}</h4>
-                <p className="m-0 text-[0.68rem] text-slate-400 truncate">Platform Administrator</p>
+                <p className="m-0 text-[0.68rem] text-slate-400 truncate">{t('platform admin', 'Platform Administrator')}</p>
               </div>
             </div>
           </div>
@@ -600,11 +600,12 @@ const SuperAdminDashboard = () => {
             <div>
               <h1 className="text-lg md:text-xl font-black text-slate-900 tracking-tight m-0">
                 {activeTab === 'dashboard' && t('platform overview & statistics', 'Platform Overview & Statistics')}
-                {activeTab === 'company_approvals' && 'Pending Bus Company Approvals'}
+                {activeTab === 'company_approvals' && t('superAdmin.pendingApprovals', 'Pending Bus Company Approvals')}
                 {activeTab === 'companies' && t('manage registered transport companies', 'Manage Registered Transport Companies')}
                 {activeTab === 'register_company' && t('register new bus transport company', 'Register New Bus Transport Company')}
                 {activeTab === 'platform_settings' && t('system-wide platform settings', 'System-Wide Platform Settings')}
                 {activeTab === 'reports' && t('platform reports & growth analysis', 'Platform Reports & Growth Analysis')}
+                {activeTab === 'question_desk' && t('superAdmin.questionDesk', 'Question Desk & Inquiries')}
                 {activeTab === 'audit_logs' && t('platform admin governance audit log', 'Platform Admin Governance Audit Log')}
                 {activeTab === 'profile' && t('platform admin account & security', 'Platform Admin Account & Security')}
               </h1>
@@ -653,7 +654,7 @@ const SuperAdminDashboard = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900 dark:text-white m-0 truncate">{formatAdminName(user?.name)}</p>
-                      <p className="text-[10px] text-slate-400 m-0">Platform Admin</p>
+                      <p className="text-[10px] text-slate-400 m-0">{t('platform admin', 'Platform Admin')}</p>
                     </div>
                   </div>
                   <div className="p-2">
@@ -662,7 +663,7 @@ const SuperAdminDashboard = () => {
                       onClick={() => { setActiveTab('profile'); setProfileDropdownOpen(false); }}
                       className="w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-700 dark:hover:text-blue-400 transition-colors cursor-pointer flex items-center gap-2"
                     >
-                      <FaUser className="text-blue-600" /> Edit Profile
+                      <FaUser className="text-blue-600" /> {t('edit profile', 'Edit Profile')}
                     </button>
                   </div>
                 </div>
@@ -688,10 +689,10 @@ const SuperAdminDashboard = () => {
                       </div>
                       <div>
                         <h3 className="text-base font-black text-amber-900 dark:text-amber-200 m-0">
-                          {pendingCompaniesCount} Bus Company Registration{pendingCompaniesCount > 1 ? 's' : ''} Pending Platform Admin Approval!
+                          {pendingCompaniesCount} {pendingCompaniesCount > 1 ? t('superAdmin.companyRegsPendingPlural', 'Bus Company Registrations Pending Platform Admin Approval!') : t('superAdmin.companyRegPendingSingle', 'Bus Company Registration Pending Platform Admin Approval!')}
                         </h3>
                         <p className="text-xs text-amber-800 dark:text-amber-300 m-0 mt-0.5">
-                          New bus transport operators submitted their registration from the landing page. Review license &amp; TIN information below to approve or reject.
+                          {t('superAdmin.newOperatorsSubmitted', 'Review license and TIN information below to approve or reject.')}
                         </p>
                       </div>
                     </div>
@@ -699,7 +700,7 @@ const SuperAdminDashboard = () => {
                       onClick={() => { setCompanyStatusFilter('pending'); setActiveTab('companies'); }}
                       className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm cursor-pointer transition"
                     >
-                      View All Pending ({pendingCompaniesCount}) →
+                      {t('superAdmin.viewAllPending', 'View All Pending')} {pendingCompaniesCount} →
                     </button>
                   </div>
 
@@ -709,12 +710,12 @@ const SuperAdminDashboard = () => {
                         <div>
                           <div className="flex items-center justify-between mb-1.5">
                             <strong className="text-sm font-black text-slate-900 dark:text-white truncate">{comp.companyName}</strong>
-                            <span className="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Pending</span>
+                            <span className="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">{t('status.pending', 'Pending')}</span>
                           </div>
                           <div className="text-xs text-slate-600 dark:text-slate-300 space-y-0.5 font-mono">
-                            <div>License: <strong>{comp.licenseNumber}</strong></div>
-                            <div>TIN: <strong>{comp.tinNumber}</strong></div>
-                            <div className="text-slate-500 font-sans mt-1">Admin: {comp.adminName} ({comp.adminEmail || comp.email})</div>
+                            <div>{t('superAdmin.licenseShort', 'License:')} <strong>{comp.licenseNumber}</strong></div>
+                            <div>{t('superAdmin.tinShort', 'TIN:')} <strong>{comp.tinNumber}</strong></div>
+                            <div className="text-slate-500 font-sans mt-1">{t('superAdmin.adminShort', 'Admin:')} {comp.adminName} · {comp.adminEmail || comp.email}</div>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -722,13 +723,13 @@ const SuperAdminDashboard = () => {
                             onClick={() => handleApproveCompany(comp)}
                             className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs cursor-pointer transition flex items-center justify-center gap-1.5"
                           >
-                            <FaCheckCircle /> Approve Company
+                            <FaCheckCircle /> {t('superAdmin.approveCompany', 'Approve Company')}
                           </button>
                           <button
                             onClick={() => handleRejectCompany(comp)}
                             className="py-2 px-3 bg-red-100 hover:bg-red-200 text-red-600 rounded-xl text-xs font-bold cursor-pointer transition border border-red-200"
                           >
-                            Reject
+                            {t('actions.reject', 'Reject')}
                           </button>
                         </div>
                       </div>
@@ -777,9 +778,6 @@ const SuperAdminDashboard = () => {
               <div className="bg-gradient-to-r from-blue-900 to-indigo-900 text-white p-6 rounded-3xl shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-lg font-black tracking-tight m-0">{t('Add a Transport Company Directly', 'Add a Transport Company Directly')}</h3>
-                  <p className="text-xs text-blue-200 mt-1 m-0 max-w-xl">
-                    {t('Register a new bus operator, assign initial administrator credentials, and configure their verified Telebirr / CBE payment accounts.', 'Register a new bus operator, assign initial administrator credentials, and configure their verified Telebirr / CBE payment accounts.')}
-                  </p>
                 </div>
                 <button
                   onClick={() => setActiveTab('register_company')}
@@ -795,14 +793,13 @@ const SuperAdminDashboard = () => {
                 <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
                   <div className="p-5 border-b border-slate-100 flex items-center justify-between">
                     <div>
-                      <h4 className="text-sm font-bold text-slate-900 m-0">Recent Company Registrations</h4>
-                      <p className="text-[11px] text-slate-500 m-0">Latest transport operators added to the system</p>
+                      <h4 className="text-sm font-bold text-slate-900 m-0">{t('superAdmin.recentRegistrations', 'Recent Company Registrations')}</h4>
                     </div>
                     <button
                       onClick={() => setActiveTab('companies')}
                       className="text-xs font-bold text-blue-600 hover:underline cursor-pointer"
                     >
-                      View All Companies →
+                      {t('superAdmin.viewAllCompanies', 'View All Companies')} →
                     </button>
                   </div>
 
@@ -810,27 +807,29 @@ const SuperAdminDashboard = () => {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
                         <tr>
-                          <th className="py-3 px-4">Company</th>
-                          <th className="py-3 px-4">License / TIN</th>
-                          <th className="py-3 px-4">Payment Methods</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4 text-right">Actions</th>
+                          <th className="py-3 px-4">{t('superAdmin.company', 'Company')}</th>
+                          <th className="py-3 px-4">{t('superAdmin.licenseTin', 'License & TIN')}</th>
+                          <th className="py-3 px-4">{t('payment methods', 'Payment Methods')}</th>
+                          <th className="py-3 px-4">{t('common.status', 'Status')}</th>
+                          <th className="py-3 px-4 text-right">{t('common.actions', 'Actions')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {companies.slice(0, 5).map((comp) => (
                           <tr key={comp._id || comp.id} className="hover:bg-slate-50 transition">
-                            <td className="py-3 px-4 flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
-                                {comp.logo ? (
-                                  <img src={comp.logo} alt={comp.companyName} className="w-full h-full object-cover" />
-                                ) : (
-                                  <FaBuilding className="text-slate-400 text-xs" />
-                                )}
-                              </div>
-                              <div>
-                                <strong className="text-slate-800 block">{comp.companyName}</strong>
-                                <span className="text-[10px] text-slate-400">{comp.city || 'Addis Ababa'}</span>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                                  {comp.logo ? (
+                                    <img src={comp.logo} alt={comp.companyName} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <FaBuilding className="text-slate-400 text-xs" />
+                                  )}
+                                </div>
+                                <div>
+                                  <strong className="text-slate-800 block">{comp.companyName}</strong>
+                                  <span className="text-[10px] text-slate-400">{comp.city || 'Addis Ababa'}</span>
+                                </div>
                               </div>
                             </td>
                             <td className="py-3 px-4 font-mono text-[11px]">
@@ -862,7 +861,7 @@ const SuperAdminDashboard = () => {
                                 onClick={() => setSelectedCompanyDetails(comp)}
                                 className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer transition"
                               >
-                                View
+                                {t('common.view', 'View')}
                               </button>
                             </td>
                           </tr>
@@ -870,7 +869,7 @@ const SuperAdminDashboard = () => {
                         {companies.length === 0 && (
                           <tr>
                             <td colSpan="5" className="py-8 text-center text-slate-400">
-                              No companies registered yet.
+                              {t('superAdmin.noCompaniesYet', 'No companies registered yet.')}
                             </td>
                           </tr>
                         )}
@@ -883,12 +882,12 @@ const SuperAdminDashboard = () => {
                 <div className="space-y-6">
                   {}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                    <h4 className="text-sm font-bold text-slate-900 m-0 mb-3">Operator Payment Setup</h4>
+                    <h4 className="text-sm font-bold text-slate-900 m-0 mb-3">{t('superAdmin.operatorPaymentSetup', 'Operator Payment Setup')}</h4>
                     <div className="space-y-3">
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">All 3 (Chapa, Telebirr, CBE)</span>
-                          <span className="font-bold text-slate-900">{paymentStats.allThreeCount} companies</span>
+                          <span className="font-semibold text-slate-700">{t('superAdmin.allThreeMethods', 'Chapa, Telebirr & CBE')}</span>
+                          <span className="font-bold text-slate-900">{paymentStats.allThreeCount} {t('nav.companies', 'companies')}</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-2">
                           <div
@@ -899,8 +898,8 @@ const SuperAdminDashboard = () => {
                       </div>
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">Telebirr Enabled</span>
-                          <span className="font-bold text-slate-900">{paymentStats.telebirrCount} companies</span>
+                          <span className="font-semibold text-slate-700">{t('superAdmin.telebirrEnabled', 'Telebirr Enabled')}</span>
+                          <span className="font-bold text-slate-900">{paymentStats.telebirrCount} {t('nav.companies', 'companies')}</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-2">
                           <div
@@ -911,8 +910,8 @@ const SuperAdminDashboard = () => {
                       </div>
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">CBE Bank Enabled</span>
-                          <span className="font-bold text-slate-900">{paymentStats.cbeCount} companies</span>
+                          <span className="font-semibold text-slate-700">{t('superAdmin.cbeEnabled', 'CBE Bank Enabled')}</span>
+                          <span className="font-bold text-slate-900">{paymentStats.cbeCount} {t('nav.companies', 'companies')}</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-2">
                           <div
@@ -923,8 +922,8 @@ const SuperAdminDashboard = () => {
                       </div>
                       <div>
                         <div className="flex justify-between text-xs mb-1">
-                          <span className="font-semibold text-slate-700">Chapa Gateway Enabled</span>
-                          <span className="font-bold text-slate-900">{paymentStats.chapaCount} companies</span>
+                          <span className="font-semibold text-slate-700">{t('superAdmin.chapaEnabled', 'Chapa Gateway Enabled')}</span>
+                          <span className="font-bold text-slate-900">{paymentStats.chapaCount} {t('nav.companies', 'companies')}</span>
                         </div>
                         <div className="w-full bg-slate-100 rounded-full h-2">
                           <div
@@ -938,7 +937,7 @@ const SuperAdminDashboard = () => {
 
                   {}
                   <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                    <h4 className="text-sm font-bold text-slate-900 m-0 mb-3">Regional Hubs</h4>
+                    <h4 className="text-sm font-bold text-slate-900 m-0 mb-3">{t('superAdmin.regionalHubs', 'Regional Hubs')}</h4>
                     <div className="space-y-2">
                       {regionalBreakdown.slice(0, 5).map(([city, count]) => (
                         <div key={city} className="flex items-center justify-between text-xs py-1 border-b border-slate-50 last:border-0">
@@ -965,9 +964,6 @@ const SuperAdminDashboard = () => {
                   <FaPlus /> Direct Registration
                 </div>
                 <h2 className="text-xl font-black text-slate-900 m-0">Register Transport Company</h2>
-                <p className="text-xs text-slate-500 mt-1 m-0">
-                  Directly onboard a transport company, create their initial administrator account, and configure their Telebirr / CBE payment accounts.
-                </p>
               </div>
 
               <form onSubmit={handleRegisterCompany} className="p-6 md:p-8 space-y-6">
@@ -1008,7 +1004,7 @@ const SuperAdminDashboard = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">Tax Identification Number (TIN) *</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">Tax Identification Number *</label>
                       <input
                         type="text"
                         placeholder="e.g. 0019283746"
@@ -1041,13 +1037,13 @@ const SuperAdminDashboard = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">City / Region</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">City</label>
                       <select
                         value={companyForm.city}
                         onChange={(e) => setCompanyForm({ ...companyForm, city: e.target.value })}
                         className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
                       >
-                        {['Addis Ababa', 'Bahir Dar', 'Hawassa', 'Dire Dawa', 'Gondar', 'Mekelle', 'Jimma', 'Dessie', 'Adama'].map(c => (
+                        {DEFAULT_CITIES.map(c => (
                           <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
@@ -1085,7 +1081,7 @@ const SuperAdminDashboard = () => {
                       </div>
 
                       <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">Bus Fleet Image (Shown on Bus Page)</label>
+                        <label className="text-xs font-bold text-slate-700 block mb-1">Bus Fleet Image</label>
                         <div className="flex items-center gap-3">
                           {companyForm.busImage ? (
                             <img src={companyForm.busImage} alt="Bus preview" className="w-14 h-14 rounded-xl object-cover border border-slate-200 p-0.5 bg-white shrink-0" />
@@ -1177,7 +1173,7 @@ const SuperAdminDashboard = () => {
                           onChange={(e) => setCompanyForm({ ...companyForm, cbeEnabled: e.target.checked })}
                           className="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-500 cursor-pointer"
                         />
-                        <span>Commercial Bank of Ethiopia (CBE)</span>
+                        <span>Commercial Bank of Ethiopia</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
                         <input
@@ -1186,14 +1182,14 @@ const SuperAdminDashboard = () => {
                           onChange={(e) => setCompanyForm({ ...companyForm, chapaEnabled: e.target.checked })}
                           className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
                         />
-                        <span>Chapa Gateway <span className="text-[10px] text-slate-400 font-normal">(Optional - Live Mode)</span></span>
+                        <span>Chapa Gateway</span>
                       </label>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       {companyForm.telebirrEnabled && (
                         <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">Telebirr Merchant Phone / Shortcode</label>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">Telebirr Merchant Phone</label>
                           <input
                             type="text"
                             placeholder="e.g. 0911234567"
@@ -1218,7 +1214,7 @@ const SuperAdminDashboard = () => {
                       {companyForm.chapaEnabled && (
                         <div>
                           <label className="text-xs font-bold text-slate-700 block mb-1">
-                            Chapa Live Merchant Key / API Key <span className="text-emerald-500 font-bold">(Live Mode - Optional)</span>
+                            Chapa Live Merchant Key
                           </label>
                           <input
                             type="text"
@@ -1254,13 +1250,12 @@ const SuperAdminDashboard = () => {
 
           {activeTab === 'company_approvals' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2">
+                <div className="flex items-center justify-between pb-2">
                 <div>
-                  <h2 className="text-lg font-black text-slate-900 dark:text-white m-0">Pending Company Registrations</h2>
-                  <p className="text-xs text-slate-500 m-0">Review submitted documents, licenses, and credentials before granting platform access.</p>
+                  <h2 className="text-lg font-black text-slate-900 dark:text-white m-0">{t('superAdmin.pendingCompanyRegistrations', 'Pending Company Registrations')}</h2>
                 </div>
                 <span className="text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 px-3 py-1 rounded-full border border-amber-300">
-                  {pendingCompaniesCount} Pending
+                  {pendingCompaniesCount} {t('common.pending', 'Pending')}
                 </span>
               </div>
 
@@ -1269,8 +1264,8 @@ const SuperAdminDashboard = () => {
                   <div className="w-16 h-16 rounded-3xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">
                     <FaCheckCircle />
                   </div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white">All Caught Up!</h3>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto">There are no pending transport company registrations requiring platform admin review at this time.</p>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">{t('payment.allCaughtUp', 'All Caught Up!')}</h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">{t('superAdmin.noPendingRegistrations', 'There are no pending transport company registrations requiring platform admin review at this time.')}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1300,18 +1295,18 @@ const SuperAdminDashboard = () => {
                         {}
                         <div className="grid grid-cols-2 gap-3 my-4 text-xs">
                           <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Legal Information</span>
+                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">{t('superAdmin.legalInformation', 'Legal Information')}</span>
                             <div className="font-mono text-slate-800 dark:text-slate-200 space-y-1">
-                              <div>License: <strong className="text-blue-600 dark:text-blue-400">{comp.licenseNumber}</strong></div>
-                              <div>TIN: <strong>{comp.tinNumber}</strong></div>
-                              <div>Phone: {comp.phone}</div>
+                              <div>{t('superAdmin.licenseShort', 'License:')} <strong className="text-blue-600 dark:text-blue-400">{comp.licenseNumber}</strong></div>
+                              <div>{t('superAdmin.tinShort', 'TIN:')} <strong>{comp.tinNumber}</strong></div>
+                              <div>{t('superAdmin.phoneShort', 'Phone:')} {comp.phone}</div>
                             </div>
                           </div>
 
                           <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">Company Administrator</span>
+                            <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">{t('superAdmin.companyAdministrator', 'Company Administrator')}</span>
                             <div className="text-slate-800 dark:text-slate-200 space-y-1">
-                              <div className="font-bold">{comp.adminName || 'Admin'}</div>
+                              <div className="font-bold">{comp.adminName || t('roles.admin', 'Admin')}</div>
                               <div className="text-[11px] text-slate-500 truncate">{comp.adminEmail || comp.email}</div>
                               <div className="text-[11px] text-slate-500">{comp.adminPhone || comp.phone}</div>
                             </div>
@@ -1320,21 +1315,21 @@ const SuperAdminDashboard = () => {
 
                         {}
                         <div className="bg-emerald-50/50 dark:bg-emerald-950/20 p-3 rounded-2xl border border-emerald-200/60 dark:border-emerald-800/40 text-xs">
-                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block mb-1">Merchant Payment Setup</span>
+                          <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase block mb-1">{t('superAdmin.merchantPaymentSetup', 'Merchant Payment Setup')}</span>
                           <div className="flex gap-2 flex-wrap">
                             {comp.paymentMethods?.telebirr?.enabled && (
                               <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md text-[10px] font-bold">
-                                Telebirr: {comp.paymentMethods.telebirr.accountNumber || 'Configured'}
+                                Telebirr: {comp.paymentMethods.telebirr.accountNumber || t('common.configured', 'Configured')}
                               </span>
                             )}
                             {comp.paymentMethods?.cbe?.enabled && (
                               <span className="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-md text-[10px] font-bold">
-                                CBE: {comp.paymentMethods.cbe.accountNumber || 'Configured'}
+                                CBE: {comp.paymentMethods.cbe.accountNumber || t('common.configured', 'Configured')}
                               </span>
                             )}
                             {comp.paymentMethods?.chapa?.enabled && (
                               <span className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-md text-[10px] font-bold">
-                                Chapa Online
+                                {t('superAdmin.chapaOnline', 'Chapa Online')}
                               </span>
                             )}
                           </div>
@@ -1345,13 +1340,13 @@ const SuperAdminDashboard = () => {
                           onClick={() => handleApproveCompany(comp)}
                           className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-md shadow-emerald-600/30 cursor-pointer transition flex items-center justify-center gap-2"
                         >
-                          <FaCheckCircle /> Approve &amp; Activate Company
+                          <FaCheckCircle /> {t('superAdmin.approveAndActivate', 'Approve & Activate Company')}
                         </button>
                         <button
                           onClick={() => handleRejectCompany(comp)}
                           className="py-3 px-4 bg-red-100 hover:bg-red-200 text-red-600 dark:text-red-400 rounded-xl text-xs font-bold border border-red-200 dark:border-red-800 cursor-pointer transition flex items-center justify-center gap-1.5"
                         >
-                          <FaTimesCircle /> Reject
+                          <FaTimesCircle /> {t('actions.reject', 'Reject')}
                         </button>
                       </div>
                     </div>
@@ -1370,7 +1365,7 @@ const SuperAdminDashboard = () => {
                     <FaSearch className="absolute left-3.5 top-3 text-slate-400 text-xs" />
                     <input
                       type="text"
-                      placeholder="Search company, city, license, TIN..."
+                      placeholder={t('superAdmin.searchCompanyPlaceholder', 'Search company, city, license, TIN...')}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-full text-xs pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none bg-slate-50"
@@ -1387,7 +1382,7 @@ const SuperAdminDashboard = () => {
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                       >
-                        {st}
+                        {t(st, st)}
                       </button>
                     ))}
                   </div>
@@ -1397,7 +1392,7 @@ const SuperAdminDashboard = () => {
                   onClick={() => setActiveTab('register_company')}
                   className="w-full md:w-auto px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer transition flex items-center justify-center gap-2"
                 >
-                  <FaPlus /> Register New Company
+                  <FaPlus /> {t('superAdmin.registerNewCompany', 'Register New Company')}
                 </button>
               </div>
 
@@ -1406,30 +1401,32 @@ const SuperAdminDashboard = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
                       <tr>
-                        <th className="py-3 px-4">Company Details</th>
-                        <th className="py-3 px-4">License & TIN</th>
-                        <th className="py-3 px-4">Contact Info</th>
-                        <th className="py-3 px-4">Saved Payment Details</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-4">{t('superAdmin.companyDetails', 'Company Details')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.licenseAndTin', 'License & TIN')}</th>
+                        <th className="py-3 px-4">{t('contact info', 'Contact Info')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.savedPaymentDetails', 'Saved Payment Details')}</th>
+                        <th className="py-3 px-4">{t('common.status', 'Status')}</th>
+                        <th className="py-3 px-4 text-right">{t('common.actions', 'Actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredCompanies.map((c) => (
                         <tr key={c._id || c.id} className="hover:bg-slate-50 transition">
-                          <td className="py-3 px-4 flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
-                              {c.logo ? (
-                                <img src={c.logo} alt={c.companyName} className="w-full h-full object-cover" />
-                              ) : (
-                                <FaBuilding className="text-slate-400" />
-                              )}
-                            </div>
-                            <div>
-                              <strong className="text-slate-900 block text-sm">{c.companyName}</strong>
-                              <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                                <FaMapMarkerAlt className="text-[10px]" /> {c.city || 'Addis Ababa'}
-                              </span>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                                {c.logo ? (
+                                  <img src={c.logo} alt={c.companyName} className="w-full h-full object-cover" />
+                                ) : (
+                                  <FaBuilding className="text-slate-400" />
+                                )}
+                              </div>
+                              <div>
+                                <strong className="text-slate-900 block text-sm">{c.companyName}</strong>
+                                <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                                  <FaMapMarkerAlt className="text-[10px]" /> {c.city || 'Addis Ababa'}
+                                </span>
+                              </div>
                             </div>
                           </td>
                           <td className="py-3 px-4 font-mono text-[11px]">
@@ -1457,7 +1454,7 @@ const SuperAdminDashboard = () => {
                               {(c.paymentMethods?.chapa?.enabled ?? (c.payment?.enabled ?? true)) && (
                                 <div className="text-[11px] text-blue-800 font-mono flex items-center gap-1">
                                   <span className="bg-blue-100 text-blue-900 px-1.5 py-0.5 rounded text-[9px] font-bold">Chapa</span>
-                                  <span>{c.paymentMethods?.chapa?.accountNumber || 'Active / Live'}</span>
+                                  <span>{c.paymentMethods?.chapa?.accountNumber || 'Active'}</span>
                                 </div>
                               )}
                             </div>
@@ -1564,7 +1561,7 @@ const SuperAdminDashboard = () => {
                     <h3 className="text-base font-black text-slate-900 dark:text-white m-0">{formatAdminName(user?.name)}</h3>
                     <p className="text-xs text-slate-500 m-0">{user?.email || 'platformadmin@ethiotrip.et'}</p>
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300 border border-purple-200 dark:border-purple-800 mt-1">
-                      Platform Administrator
+                      {t('platform admin', 'Platform Administrator')}
                     </span>
                   </div>
                 </div>
@@ -1572,7 +1569,7 @@ const SuperAdminDashboard = () => {
                 <form onSubmit={handleUpdateProfile} className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Full Name</label>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('forms.fullName', 'Full Name')}</label>
                       <input
                         type="text"
                         value={profileForm.name}
@@ -1582,7 +1579,7 @@ const SuperAdminDashboard = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Email Address</label>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('auth.emailAddress', 'Email Address')}</label>
                       <input
                         type="email"
                         value={profileForm.email}
@@ -1592,7 +1589,7 @@ const SuperAdminDashboard = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Phone Number</label>
+                      <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('forms.phone', 'Phone Number')}</label>
                       <input
                         type="tel"
                         value={profileForm.phone}
@@ -1603,23 +1600,23 @@ const SuperAdminDashboard = () => {
                   </div>
 
                   <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
-                    <h4 className="text-xs font-extrabold uppercase text-slate-500 tracking-wider mb-3">Change Password (Optional)</h4>
+                    <h4 className="text-xs font-extrabold uppercase text-slate-500 tracking-wider mb-3">{t('change password', 'Change Password')}</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">New Password</label>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('new password', 'New Password')}</label>
                         <input
                           type="password"
-                          placeholder="Leave blank to keep unchanged"
+                          placeholder={t('leave blank to keep current', 'Leave blank to keep unchanged')}
                           value={profileForm.newPassword || ''}
                           onChange={(e) => setProfileForm({ ...profileForm, newPassword: e.target.value })}
                           className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500"
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Confirm New Password</label>
+                        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('confirm new password', 'Confirm New Password')}</label>
                         <input
                           type="password"
-                          placeholder="Confirm new password"
+                          placeholder={t('confirm new password', 'Confirm new password')}
                           value={profileForm.confirmPassword || ''}
                           onChange={(e) => setProfileForm({ ...profileForm, confirmPassword: e.target.value })}
                           className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500"
@@ -1633,7 +1630,7 @@ const SuperAdminDashboard = () => {
                       type="submit"
                       className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer transition flex items-center gap-2"
                     >
-                      <FaCheckCircle /> Save Profile Changes
+                      <FaCheckCircle /> {t('common.saveChanges', 'Save Profile Changes')}
                     </button>
                   </div>
                 </form>
@@ -1644,29 +1641,28 @@ const SuperAdminDashboard = () => {
             <div className="space-y-6 max-w-7xl mx-auto">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                 <div>
-                  <h2 className="text-xl font-black text-slate-900 m-0">Question Desk &amp; Contact Inquiries</h2>
-                  <p className="text-xs text-slate-500 m-0 mt-1">Manage public messages and questions submitted from the Contact Us page</p>
+                  <h2 className="text-xl font-black text-slate-900 m-0">{t('superAdmin.questionDeskTitle', 'Question Desk & Contact Inquiries')}</h2>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-500">Total Messages:</span>
+                  <span className="text-xs font-bold text-slate-500">{t('superAdmin.totalMessages', 'Total Messages')}:</span>
                   <span className="bg-blue-100 text-blue-800 text-xs font-black px-2.5 py-1 rounded-full">{supportInquiries.length}</span>
                 </div>
               </div>
 
               <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                  <h3 className="text-xs font-extrabold uppercase text-slate-500 tracking-wider m-0">Public Contact Messages</h3>
+                  <h3 className="text-xs font-extrabold uppercase text-slate-500 tracking-wider m-0">{t('superAdmin.publicContactMessages', 'Public Contact Messages')}</h3>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
                       <tr>
-                        <th className="py-3 px-4">Sender Info</th>
-                        <th className="py-3 px-4">Topic / Subject</th>
-                        <th className="py-3 px-4">Message Snippet</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Action</th>
+                        <th className="py-3 px-4">{t('superAdmin.senderInfo', 'Sender Info')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.topicSubject', 'Subject')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.messageSnippet', 'Message Snippet')}</th>
+                        <th className="py-3 px-4">{t('common.status', 'Status')}</th>
+                        <th className="py-3 px-4 text-right">{t('common.action', 'Action')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1721,16 +1717,13 @@ const SuperAdminDashboard = () => {
             <div className="space-y-6 max-w-7xl mx-auto">
               <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-black text-slate-900 m-0">Platform Admin Governance Audit Log</h2>
-                  <p className="text-xs text-slate-500 mt-1 m-0">
-                    Track all registration, profile editing, suspension, and reactivation actions performed on transport companies.
-                  </p>
+                  <h2 className="text-lg font-black text-slate-900 m-0">{t('platform admin governance audit log', 'Platform Admin Governance Audit Log')}</h2>
                 </div>
                 <button
                   onClick={fetchData}
                   className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer transition flex items-center gap-2"
                 >
-                  <FaSyncAlt /> Refresh Log
+                  <FaSyncAlt /> {t('superAdmin.refreshLog', 'Refresh Log')}
                 </button>
               </div>
 
@@ -1739,11 +1732,11 @@ const SuperAdminDashboard = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
                       <tr>
-                        <th className="py-3 px-4">Action Performed</th>
-                        <th className="py-3 px-4">Target Company / Entity</th>
-                        <th className="py-3 px-4">Responsible Account</th>
-                        <th className="py-3 px-4">Date & Time</th>
-                        <th className="py-3 px-4">Details</th>
+                        <th className="py-3 px-4">{t('superAdmin.actionPerformed', 'Action Performed')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.targetEntity', 'Target Company')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.responsibleAccount', 'Responsible Account')}</th>
+                        <th className="py-3 px-4">{t('date & time', 'Date & Time')}</th>
+                        <th className="py-3 px-4">{t('common.details', 'Details')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1773,7 +1766,7 @@ const SuperAdminDashboard = () => {
                               {new Date(log.details?.loginTime || log.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                             </div>
                             <span className="text-[10px] text-slate-500 font-mono">
-                              {new Date(log.details?.loginTime || log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} ({formatRelativeTime(log.createdAt)})
+                              {new Date(log.details?.loginTime || log.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {formatRelativeTime(log.createdAt)}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
@@ -1806,9 +1799,6 @@ const SuperAdminDashboard = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 m-0">{t('system-wide platform settings', 'System-Wide Platform Settings')}</h2>
-                  <p className="text-xs text-slate-500 m-0 mt-1">
-                    {t('manage core operational parameters, payment gateway modes, and platform security policies', 'Manage core operational parameters, payment gateway modes, and platform security policies')}
-                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
@@ -1832,17 +1822,17 @@ const SuperAdminDashboard = () => {
               <form onSubmit={handleSavePlatformSettings} className="space-y-6">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {/* General Configuration */}
-                  <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+                      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
                     <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
                       <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-sm">
                         <FaBuilding />
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 m-0">General Platform Information</h3>
+                      <h3 className="text-sm font-bold text-slate-900 m-0">{t('superAdmin.generalPlatformInfo', 'General Platform Information')}</h3>
                     </div>
 
                     <div className="space-y-3 text-xs">
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1">System &amp; Platform Name</label>
+                        <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.systemName', 'System & Platform Name')}</label>
                         <input
                           type="text"
                           value={platformSettings.systemName || ''}
@@ -1854,7 +1844,7 @@ const SuperAdminDashboard = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="font-bold text-slate-700 block mb-1">Official Support Email</label>
+                          <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.officialSupportEmail', 'Official Support Email')}</label>
                           <input
                             type="email"
                             value={platformSettings.supportEmail || ''}
@@ -1864,7 +1854,7 @@ const SuperAdminDashboard = () => {
                           />
                         </div>
                         <div>
-                          <label className="font-bold text-slate-700 block mb-1">Helpline Phone Number</label>
+                          <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.helplinePhone', 'Helpline Phone Number')}</label>
                           <input
                             type="text"
                             value={platformSettings.supportPhone || ''}
@@ -1876,7 +1866,7 @@ const SuperAdminDashboard = () => {
                       </div>
 
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1">Headquarters / Physical Address</label>
+                        <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.headquartersAddress', 'Headquarters Address')}</label>
                         <input
                           type="text"
                           value={platformSettings.systemAddress || ''}
@@ -1894,25 +1884,25 @@ const SuperAdminDashboard = () => {
                       <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm">
                         <FaCreditCard />
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 m-0">Payment Gateway &amp; Financial Policy</h3>
+                      <h3 className="text-sm font-bold text-slate-900 m-0">{t('superAdmin.paymentGatewayPolicy', 'Payment Gateway & Financial Policy')}</h3>
                     </div>
 
                     <div className="space-y-3 text-xs">
                       <div className="p-3 bg-blue-50/70 rounded-xl border border-blue-200 flex items-center justify-between">
                         <div>
-                          <span className="font-bold text-blue-900 block">Chapa Payment Gateway</span>
-                          <span className="text-[11px] text-blue-600">National switch &amp; payment aggregator</span>
+                          <span className="font-bold text-blue-900 block">{t('chapa payment gateway', 'Chapa Payment Gateway')}</span>
+                          <span className="text-[11px] text-blue-600">{t('superAdmin.nationalSwitch', 'National switch & payment aggregator')}</span>
                         </div>
                         <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">
-                          LIVE MODE ACTIVE
+                          {t('superAdmin.liveModeActive', 'LIVE MODE ACTIVE')}
                         </span>
                       </div>
 
 
                       <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                         <div>
-                          <span className="font-bold text-slate-800 block">Supported Settlement Methods</span>
-                          <span className="text-[11px] text-slate-500">Automatic multi-bank channel support</span>
+                          <span className="font-bold text-slate-800 block">{t('superAdmin.supportedSettlement', 'Supported Settlement Methods')}</span>
+                          <span className="text-[11px] text-slate-500">{t('superAdmin.multiBankSupport', 'Automatic multi-bank channel support')}</span>
                         </div>
                         <span className="font-bold text-slate-700 text-[11px]">Chapa, Telebirr, CBE Bank</span>
                       </div>
@@ -1925,14 +1915,14 @@ const SuperAdminDashboard = () => {
                       <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-sm">
                         <FaShieldAlt />
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 m-0">Platform Access &amp; Governance Rules</h3>
+                      <h3 className="text-sm font-bold text-slate-900 m-0">{t('superAdmin.accessGovernanceRules', 'Platform Access & Governance Rules')}</h3>
                     </div>
 
                     <div className="space-y-4 text-xs">
                       <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
                         <div>
-                          <strong className="text-slate-800 block">Allow New Transport Operator Registration</strong>
-                          <span className="text-[11px] text-slate-500">Allow bus companies to submit public onboarding applications</span>
+                          <strong className="text-slate-800 block">{t('superAdmin.allowNewOperatorReg', 'Allow New Transport Operator Registration')}</strong>
+                          <span className="text-[11px] text-slate-500">{t('superAdmin.allowNewOperatorRegSub', 'Allow bus companies to submit public onboarding applications')}</span>
                         </div>
                         <input
                           type="checkbox"
@@ -1944,8 +1934,8 @@ const SuperAdminDashboard = () => {
 
                       <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
                         <div>
-                          <strong className="text-slate-800 block">Platform Maintenance Mode</strong>
-                          <span className="text-[11px] text-slate-500">Temporarily restrict booking operations for platform upgrade</span>
+                          <strong className="text-slate-800 block">{t('superAdmin.maintenanceMode', 'Platform Maintenance Mode')}</strong>
+                          <span className="text-[11px] text-slate-500">{t('superAdmin.maintenanceModeSub', 'Temporarily restrict booking operations for platform upgrade')}</span>
                         </div>
                         <input
                           type="checkbox"
@@ -1957,7 +1947,7 @@ const SuperAdminDashboard = () => {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="font-bold text-slate-700 block mb-1">Max Failed Login Attempts</label>
+                          <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.maxFailedLogin', 'Max Failed Login Attempts')}</label>
                           <input
                             type="number"
                             min="3"
@@ -1968,7 +1958,7 @@ const SuperAdminDashboard = () => {
                           />
                         </div>
                         <div>
-                          <label className="font-bold text-slate-700 block mb-1">Session Timeout (Minutes)</label>
+                          <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.sessionTimeout', 'Session Timeout in Minutes')}</label>
                           <input
                             type="number"
                             min="15"
@@ -1990,7 +1980,7 @@ const SuperAdminDashboard = () => {
                     disabled={savingSettings}
                     className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer transition flex items-center gap-2 disabled:opacity-50"
                   >
-                    <FaCheckCircle /> {savingSettings ? 'Saving Platform Settings...' : 'Save & Apply All Settings'}
+                    <FaCheckCircle /> {savingSettings ? t('saving...', 'Saving Platform Settings...') : t('save settings', 'Save & Apply All Settings')}
                   </button>
                 </div>
               </form>
@@ -2002,9 +1992,6 @@ const SuperAdminDashboard = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
                 <div>
                   <h2 className="text-xl font-black text-slate-900 m-0">{t('platform reports & growth analysis', 'Platform Reports & Growth Analysis')}</h2>
-                  <p className="text-xs text-slate-500 m-0 mt-1">
-                    {t('system-wide revenue, company growth metrics, and audit summary across Ethiopia', 'System-wide revenue, company growth metrics, and audit summary across Ethiopia')}
-                  </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
@@ -2028,7 +2015,7 @@ const SuperAdminDashboard = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
-                    <span>Total System Bookings</span>
+                    <span>{t('superAdmin.totalSystemBookings', 'Total System Bookings')}</span>
                     <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
                       <FaTicketAlt />
                     </div>
@@ -2037,13 +2024,13 @@ const SuperAdminDashboard = () => {
                     {(platformReports?.totalBookings ?? 0).toLocaleString()}
                   </div>
                   <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">
-                    {platformReports?.bookingsBreakdown?.confirmed || 0} Confirmed • {platformReports?.bookingsBreakdown?.completed || 0} Completed
+                    {platformReports?.bookingsBreakdown?.confirmed || 0} {t('confirmed', 'Confirmed')} • {platformReports?.bookingsBreakdown?.completed || 0} {t('completed', 'Completed')}
                   </span>
                 </div>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
-                    <span>Gross Ticket Sales</span>
+                    <span>{t('superAdmin.grossTicketSales', 'Gross Ticket Sales')}</span>
                     <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
                       <FaCreditCard />
                     </div>
@@ -2052,13 +2039,13 @@ const SuperAdminDashboard = () => {
                     ETB {(platformReports?.totalRevenue || 0).toLocaleString()}
                   </div>
                   <span className="text-[11px] text-slate-500 font-semibold mt-1 block">
-                    Today: ETB {(platformReports?.todayRevenue || 0).toLocaleString()} • Month: ETB {(platformReports?.monthRevenue || 0).toLocaleString()}
+                    {t('common.today', 'Today')}: ETB {(platformReports?.todayRevenue || 0).toLocaleString()} • {t('superAdmin.month', 'Month')}: ETB {(platformReports?.monthRevenue || 0).toLocaleString()}
                   </span>
                 </div>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
-                    <span>Passengers Served</span>
+                    <span>{t('superAdmin.passengersServed', 'Passengers Served')}</span>
                     <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
                       <FaUsers />
                     </div>
@@ -2067,22 +2054,22 @@ const SuperAdminDashboard = () => {
                     {(platformReports?.totalPassengers || platformReports?.allTimeUniquePassengers || 0).toLocaleString()}
                   </div>
                   <span className="text-[11px] text-slate-500 font-semibold mt-1 block">
-                    {(platformReports?.totalSeatsBooked || 0).toLocaleString()} Total Seats Reserved System-Wide
+                    {(platformReports?.totalSeatsBooked || 0).toLocaleString()} {t('superAdmin.totalSeatsReserved', 'Total Seats Reserved System-Wide')}
                   </span>
                 </div>
 
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
-                    <span>Active Fleet &amp; Routes</span>
+                    <span>{t('superAdmin.activeFleetRoutes', 'Active Fleet & Routes')}</span>
                     <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
                       <FaBus />
                     </div>
                   </div>
                   <div className="text-2xl font-black text-amber-700 mt-2">
-                    {platformReports?.activeBuses ?? (platformReports?.totalBuses ?? 0)} Buses
+                    {platformReports?.activeBuses ?? (platformReports?.totalBuses ?? 0)} {t('nav.buses', 'Buses')}
                   </div>
                   <span className="text-[11px] text-slate-500 font-semibold mt-1 block">
-                    {platformReports?.activeRoutes ?? (platformReports?.totalRoutes ?? 0)} Active Intercity Routes
+                    {platformReports?.activeRoutes ?? (platformReports?.totalRoutes ?? 0)} {t('active system routes', 'Active Intercity Routes')}
                   </span>
                 </div>
               </div>
@@ -2091,10 +2078,10 @@ const SuperAdminDashboard = () => {
               <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="p-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
                   <h3 className="text-xs font-extrabold uppercase text-slate-500 tracking-wider m-0">
-                    Registered Transport Operators Growth Breakdown
+                    {t('superAdmin.operatorsGrowthBreakdown', 'Registered Transport Operators Growth Breakdown')}
                   </h3>
                   <span className="text-xs font-bold text-slate-500">
-                    Total Companies: {companies.length}
+                    {t('total companies', 'Total Companies')}: {companies.length}
                   </span>
                 </div>
 
@@ -2102,12 +2089,12 @@ const SuperAdminDashboard = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-bold border-b border-slate-200">
                       <tr>
-                        <th className="py-3 px-4">Operator Name</th>
-                        <th className="py-3 px-4">License &amp; TIN</th>
-                        <th className="py-3 px-4">Operating Hub</th>
-                        <th className="py-3 px-4">Payment Methods</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4 text-right">Registered On</th>
+                        <th className="py-3 px-4">{t('superAdmin.operatorName', 'Operator Name')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.licenseAndTin', 'License & TIN')}</th>
+                        <th className="py-3 px-4">{t('superAdmin.operatingHub', 'Operating Hub')}</th>
+                        <th className="py-3 px-4">{t('payment methods', 'Payment Methods')}</th>
+                        <th className="py-3 px-4">{t('common.status', 'Status')}</th>
+                        <th className="py-3 px-4 text-right">{t('registration date', 'Registered On')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -2153,7 +2140,7 @@ const SuperAdminDashboard = () => {
                                 )}
                                 {isChapa && (
                                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                    Chapa (Live)
+                                    Chapa
                                   </span>
                                 )}
                               </div>
@@ -2216,29 +2203,29 @@ const SuperAdminDashboard = () => {
             <div className="py-4 space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-100">
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-bold uppercase">License Number</span>
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">{t('superAdmin.licenseNumber', 'License Number')}</span>
                   <strong className="font-mono text-slate-800">{selectedCompanyDetails.licenseNumber}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-bold uppercase">TIN Number</span>
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">{t('superAdmin.tinNumber', 'TIN Number')}</span>
                   <strong className="font-mono text-slate-800">{selectedCompanyDetails.tinNumber}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-bold uppercase">Official Phone</span>
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">{t('superAdmin.officialPhone', 'Official Phone')}</span>
                   <span className="text-slate-800">{selectedCompanyDetails.phone}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-slate-400 block font-bold uppercase">Official Email</span>
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">{t('superAdmin.officialEmail', 'Official Email')}</span>
                   <span className="text-slate-800">{selectedCompanyDetails.email}</span>
                 </div>
                 <div className="col-span-2">
-                  <span className="text-[10px] text-slate-400 block font-bold uppercase">Head Office Address</span>
+                  <span className="text-[10px] text-slate-400 block font-bold uppercase">{t('superAdmin.headOfficeAddress', 'Head Office Address')}</span>
                   <span className="text-slate-800">{selectedCompanyDetails.address}, {selectedCompanyDetails.city}</span>
                 </div>
               </div>
 
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <span className="text-[10px] text-slate-400 block font-bold uppercase mb-2.5">Saved Payment Accounts (Operator Payouts)</span>
+                <span className="text-[10px] text-slate-400 block font-bold uppercase mb-2.5">{t('superAdmin.savedPaymentAccounts', 'Saved Operator Payment Accounts')}</span>
                 <div className="space-y-2.5 text-xs">
                   <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-100">
                     <span className="flex items-center gap-1.5 font-bold text-emerald-800">
@@ -2246,27 +2233,27 @@ const SuperAdminDashboard = () => {
                     </span>
                     <span className="font-mono text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      {selectedCompanyDetails.paymentMethods?.telebirr?.accountNumber || selectedCompanyDetails.phone || '0911223344'} (Enabled)
+                      {selectedCompanyDetails.paymentMethods?.telebirr?.accountNumber || selectedCompanyDetails.phone || '0911223344'} · {t('common.enabled', 'Enabled')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-100">
                     <span className="flex items-center gap-1.5 font-bold text-purple-800">
-                      <FaCreditCard className="text-purple-600" /> CBE Bank:
+                      <FaCreditCard className="text-purple-600" /> {t('superAdmin.cbeBank', 'CBE Bank')}:
                     </span>
                     <span className="font-mono text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-purple-500" />
-                      {selectedCompanyDetails.paymentMethods?.cbe?.accountNumber || '1000123456789'} (Enabled)
+                      {selectedCompanyDetails.paymentMethods?.cbe?.accountNumber || '1000123456789'} · {t('common.enabled', 'Enabled')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-slate-100">
                     <span className="flex items-center gap-1.5 font-bold text-blue-800">
-                      <FaCreditCard className="text-blue-600" /> Chapa Gateway:
+                      <FaCreditCard className="text-blue-600" /> {t('superAdmin.chapaGateway', 'Chapa Gateway')}:
                     </span>
                     <span className="font-mono text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <span className={`w-2 h-2 rounded-full ${selectedCompanyDetails.paymentMethods?.chapa?.enabled !== false ? 'bg-blue-500' : 'bg-slate-300'}`} />
                       {selectedCompanyDetails.paymentMethods?.chapa?.enabled !== false
-                        ? `${selectedCompanyDetails.paymentMethods?.chapa?.accountNumber || selectedCompanyDetails.payment?.mode || 'LIVE'} (Live Mode - Enabled)`
-                        : 'Optional (Not Enabled)'}
+                        ? `${selectedCompanyDetails.paymentMethods?.chapa?.accountNumber || selectedCompanyDetails.payment?.mode || 'LIVE'} · ${t('superAdmin.liveModeEnabled', 'Live Mode Enabled')}`
+                        : t('superAdmin.optionalNotEnabled', 'Not Enabled')}
                     </span>
                   </div>
                 </div>
@@ -2278,7 +2265,7 @@ const SuperAdminDashboard = () => {
                 onClick={() => setSelectedCompanyDetails(null)}
                 className="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl cursor-pointer"
               >
-                Close
+                {t('actions.close', 'Close')}
               </button>
             </div>
           </div>
@@ -2290,8 +2277,7 @@ const SuperAdminDashboard = () => {
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
               <div>
-                <h3 className="text-lg font-black text-slate-900 m-0">Edit Company Registration Information</h3>
-                <p className="text-xs text-slate-500 m-0">Update registration profile and payment accounts</p>
+                <h3 className="text-lg font-black text-slate-900 m-0">{t('superAdmin.editCompanyRegInfo', 'Edit Company Registration Information')}</h3>
               </div>
               <button onClick={() => setEditingCompany(null)} className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer">
                 <FaTimes />
@@ -2301,7 +2287,7 @@ const SuperAdminDashboard = () => {
             <form onSubmit={handleSaveCompanyEdit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Company Name</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('company.companyName', 'Company Name')}</label>
                   <input
                     type="text"
                     value={editingCompany.companyName}
@@ -2311,7 +2297,7 @@ const SuperAdminDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">License Number</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.licenseNumber', 'License Number')}</label>
                   <input
                     type="text"
                     value={editingCompany.licenseNumber}
@@ -2321,7 +2307,7 @@ const SuperAdminDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Commercial Reg Number</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.commercialRegNumber', 'Commercial Reg Number')}</label>
                   <input
                     type="text"
                     value={editingCompany.registrationNumber || ''}
@@ -2330,7 +2316,7 @@ const SuperAdminDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">TIN Number</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.tinNumber', 'TIN Number')}</label>
                   <input
                     type="text"
                     value={editingCompany.tinNumber}
@@ -2340,7 +2326,7 @@ const SuperAdminDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Contact Phone</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.contactPhone', 'Contact Phone')}</label>
                   <input
                     type="tel"
                     value={editingCompany.phone}
@@ -2350,7 +2336,7 @@ const SuperAdminDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Official Email</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.officialEmail', 'Official Email')}</label>
                   <input
                     type="email"
                     value={editingCompany.email}
@@ -2360,7 +2346,7 @@ const SuperAdminDashboard = () => {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="font-bold text-slate-700 block mb-1">Head Office Address</label>
+                  <label className="font-bold text-slate-700 block mb-1">{t('superAdmin.headOfficeAddress', 'Head Office Address')}</label>
                   <input
                     type="text"
                     value={editingCompany.address}
@@ -2371,21 +2357,21 @@ const SuperAdminDashboard = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:col-span-2 pt-2 border-t border-slate-100">
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1 text-xs">Company Logo</label>
+                    <label className="font-bold text-slate-700 block mb-1 text-xs">{t('company.companyLogo', 'Company Logo')}</label>
                     <div className="flex items-center gap-3">
                       {editingCompany.logo ? (
                         <img src={editingCompany.logo} alt="Logo" className="w-12 h-12 rounded-xl object-contain border border-slate-200 p-1 bg-white" />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs">Logo</div>
+                        <div className="w-12 h-12 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs">{t('company.logoLabel', 'Logo')}</div>
                       )}
                       <label className="cursor-pointer px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
-                        <FaUpload /> {uploadingLogo ? 'Uploading...' : 'Change Logo'}
+                        <FaUpload /> {uploadingLogo ? t('common.uploading', 'Uploading...') : t('company.changeLogo', 'Change Logo')}
                         <input type="file" accept="image/*" onChange={(e) => handleLogoUpload(e, true)} className="hidden" />
                       </label>
                     </div>
                   </div>
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1 text-xs">Bus Fleet Image (Bus Page)</label>
+                    <label className="font-bold text-slate-700 block mb-1 text-xs">{t('company.busFleetImage', 'Bus Fleet Image')}</label>
                     <div className="flex items-center gap-3">
                       {editingCompany.busImage ? (
                         <img src={editingCompany.busImage} alt="Bus" className="w-12 h-12 rounded-xl object-cover border border-slate-200 p-0.5 bg-white" />
@@ -2393,7 +2379,7 @@ const SuperAdminDashboard = () => {
                         <div className="w-12 h-12 rounded-xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs"><FaBus /></div>
                       )}
                       <label className="cursor-pointer px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition border border-blue-200">
-                        <FaUpload /> {uploadingBusImage ? 'Uploading...' : 'Change Bus Photo'}
+                        <FaUpload /> {uploadingBusImage ? t('common.uploading', 'Uploading...') : t('company.changeBusPhoto', 'Change Bus Photo')}
                         <input type="file" accept="image/*" onChange={(e) => handleBusImageUpload(e, true)} className="hidden" />
                       </label>
                     </div>
@@ -2402,10 +2388,10 @@ const SuperAdminDashboard = () => {
               </div>
 
               <div className="pt-2 border-t border-slate-100">
-                <span className="text-xs font-bold text-slate-700 block mb-2">Company Payment Methods</span>
+                <span className="text-xs font-bold text-slate-700 block mb-2">{t('company.paymentMethodsTitle', 'Company Payment Methods')}</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/30">
-                    <label className="font-bold text-emerald-900 block mb-1">Telebirr Account Number</label>
+                    <label className="font-bold text-emerald-900 block mb-1">{t('company.telebirrAccountNumber', 'Telebirr Account Number')}</label>
                     <input
                       type="text"
                       placeholder="e.g. 0911223344"
@@ -2415,7 +2401,7 @@ const SuperAdminDashboard = () => {
                     />
                   </div>
                   <div className="p-3 rounded-xl border border-purple-200 bg-purple-50/30">
-                    <label className="font-bold text-purple-900 block mb-1">CBE Account Number</label>
+                    <label className="font-bold text-purple-900 block mb-1">{t('company.cbeAccountNumber', 'CBE Account Number')}</label>
                     <input
                       type="text"
                       placeholder="e.g. 1000123456789"
@@ -2433,13 +2419,13 @@ const SuperAdminDashboard = () => {
                   onClick={() => setEditingCompany(null)}
                   className="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl cursor-pointer"
                 >
-                  Cancel
+                  {t('actions.cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer"
                 >
-                  Save Changes
+                  {t('actions.saveChanges', 'Save Changes')}
                 </button>
               </div>
             </form>
@@ -2456,7 +2442,7 @@ const SuperAdminDashboard = () => {
                   <FaHistory />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white m-0">Audit Log Details</h3>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white m-0">{t('superAdmin.auditLogDetails', 'Audit Log Details')}</h3>
                   <p className="text-[11px] text-slate-400 m-0">{selectedAuditLogDetails.action}</p>
                 </div>
               </div>
@@ -2468,24 +2454,24 @@ const SuperAdminDashboard = () => {
             <div className="py-4 space-y-3 max-h-[60vh] overflow-y-auto text-xs">
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-1">
                 <div className="flex justify-between">
-                  <span className="font-bold text-slate-500">Action:</span>
+                  <span className="font-bold text-slate-500">{t('superAdmin.actionLabel', 'Action:')}</span>
                   <span className="font-mono font-bold text-purple-600">{selectedAuditLogDetails.action}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-bold text-slate-500">Target Entity:</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{selectedAuditLogDetails.companyName || selectedAuditLogDetails.entityType || 'Platform'}</span>
+                  <span className="font-bold text-slate-500">{t('superAdmin.targetEntityLabel', 'Target Entity:')}</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">{selectedAuditLogDetails.companyName || selectedAuditLogDetails.entityType || t('superAdmin.platformLabel', 'Platform')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-bold text-slate-500">User:</span>
-                  <span className="text-slate-800 dark:text-slate-200">{selectedAuditLogDetails.userEmail || 'Platform Admin'}</span>
+                  <span className="font-bold text-slate-500">{t('superAdmin.userLabel', 'User:')}</span>
+                  <span className="text-slate-800 dark:text-slate-200">{selectedAuditLogDetails.userEmail || t('superAdmin.platformAdmin', 'Platform Admin')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-bold text-slate-500">Date:</span>
+                  <span className="font-bold text-slate-500">{t('superAdmin.dateLabel', 'Date:')}</span>
                   <span className="text-slate-600 dark:text-slate-400">{new Date(selectedAuditLogDetails.createdAt).toLocaleString()}</span>
                 </div>
                 {selectedAuditLogDetails.details?.loginTime && (
                   <div className="flex justify-between pt-1 border-t border-slate-200 dark:border-slate-700">
-                    <span className="font-bold text-indigo-600 dark:text-indigo-400">Authenticated Login Time:</span>
+                    <span className="font-bold text-indigo-600 dark:text-indigo-400">{t('superAdmin.authLoginTime', 'Authenticated Login Time:')}</span>
                     <span className="font-mono font-bold text-indigo-700 dark:text-indigo-300">
                       {new Date(selectedAuditLogDetails.details.loginTime).toLocaleString()}
                     </span>
@@ -2494,7 +2480,7 @@ const SuperAdminDashboard = () => {
               </div>
 
               <div>
-                <h4 className="font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] mb-1">Transaction Parameters / Metadata</h4>
+                <h4 className="font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider text-[10px] mb-1">{t('superAdmin.txParamsMetadata', 'Transaction Metadata')}</h4>
                 <div className="p-3 bg-slate-900 text-emerald-400 font-mono text-[11px] rounded-xl overflow-x-auto">
                   {Object.keys(selectedAuditLogDetails.details || selectedAuditLogDetails.metadata || {}).length > 0 ? (
                     Object.entries(selectedAuditLogDetails.details || selectedAuditLogDetails.metadata || {}).map(([k, v]) => (
@@ -2504,7 +2490,7 @@ const SuperAdminDashboard = () => {
                       </div>
                     ))
                   ) : (
-                    <span className="text-slate-500">Standard system administrative action executed.</span>
+                    <span className="text-slate-500">{t('superAdmin.standardAdminAction', 'Standard system administrative action executed.')}</span>
                   )}
                 </div>
               </div>
@@ -2512,7 +2498,7 @@ const SuperAdminDashboard = () => {
 
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
               <button onClick={() => setSelectedAuditLogDetails(null)} className="w-full py-2.5 bg-slate-900 dark:bg-slate-700 text-white font-bold text-xs rounded-xl cursor-pointer">
-                Close
+                {t('actions.close', 'Close')}
               </button>
             </div>
           </div>
@@ -2529,8 +2515,8 @@ const SuperAdminDashboard = () => {
                   <FaHeadset />
                 </div>
                 <div>
-                  <h3 className="text-base font-black text-slate-900 dark:text-white m-0">Contact Desk Inquiry</h3>
-                  <p className="text-[11px] text-slate-400 m-0">{selectedInquiry.issueType || selectedInquiry.subject || 'Inquiry'}</p>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white m-0">{t('superAdmin.contactDeskInquiry', 'Contact Desk Inquiry')}</h3>
+                  <p className="text-[11px] text-slate-400 m-0">{selectedInquiry.issueType || selectedInquiry.subject || t('superAdmin.inquiryLabel', 'Inquiry')}</p>
                 </div>
               </div>
               <button onClick={() => setSelectedInquiry(null)} className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 flex items-center justify-center cursor-pointer border-0">
@@ -2541,33 +2527,33 @@ const SuperAdminDashboard = () => {
             <div className="py-4 space-y-3.5 text-xs">
               <div className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl space-y-1.5">
                 <div className="flex justify-between text-slate-500">
-                  <span>From:</span>
-                  <strong className="text-slate-900 dark:text-white">{selectedInquiry.passengerName || selectedInquiry.user?.name || 'Visitor'}</strong>
+                  <span>{t('superAdmin.fromLabel', 'From:')}</span>
+                  <strong className="text-slate-900 dark:text-white">{selectedInquiry.passengerName || selectedInquiry.user?.name || t('superAdmin.visitorLabel', 'Visitor')}</strong>
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>Email:</span>
+                  <span>{t('superAdmin.emailLabel', 'Email:')}</span>
                   <span className="font-semibold text-blue-600 dark:text-blue-400">{selectedInquiry.passengerEmail || selectedInquiry.user?.email || 'N/A'}</span>
                 </div>
                 {selectedInquiry.passengerPhone && (
                   <div className="flex justify-between text-slate-500">
-                    <span>Phone:</span>
+                    <span>{t('superAdmin.phoneShort', 'Phone:')}</span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200">{selectedInquiry.passengerPhone}</span>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Message Content</label>
+                <label className="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">{t('superAdmin.messageContent', 'Message Content')}</label>
                 <div className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 leading-relaxed max-h-36 overflow-y-auto">
-                  {selectedInquiry.description || selectedInquiry.message || 'No description provided.'}
+                  {selectedInquiry.description || selectedInquiry.message || t('superAdmin.noDescProvided', 'No description provided.')}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Reply to Customer</label>
+                <label className="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">{t('superAdmin.replyToCustomer', 'Reply to Customer')}</label>
                 <textarea
                   rows={3}
-                  placeholder="Type official reply or resolution details..."
+                  placeholder={t('superAdmin.replyPlaceholder', 'Type official reply or resolution details...')}
                   value={replyMessage}
                   onChange={e => setReplyMessage(e.target.value)}
                   className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none text-xs focus:border-blue-500"
@@ -2581,7 +2567,7 @@ const SuperAdminDashboard = () => {
                 disabled={sendingReply}
                 onClick={async () => {
                   if (!replyMessage.trim()) {
-                    notify.warning('Please enter a response message.');
+                    notify.warning(t('superAdmin.enterResponseWarning', 'Please enter a response message.'));
                     return;
                   }
                   try {
@@ -2592,12 +2578,12 @@ const SuperAdminDashboard = () => {
                       subject: `Ethio Trip Support Reply: ${selectedInquiry.issueType || selectedInquiry.subject || 'Inquiry'}`,
                       message: `Dear ${selectedInquiry.passengerName || 'Valued Customer'},\n\nThank you for reaching out to Ethio Trip Support Desk.\n\nReply from Platform Admin:\n${replyMessage.trim()}\n\nBest regards,\nEthio Trip Support Team`,
                     }).catch(() => {});
-                    notify.success('🎉 Reply sent successfully and inquiry marked as Resolved!');
+                    notify.success(t('superAdmin.replySentSuccess', 'Reply sent successfully and inquiry marked as Resolved!'));
                     setSelectedInquiry(null);
                     setReplyMessage('');
                     fetchData();
                   } catch {
-                    notify.success('Inquiry updated.');
+                    notify.success(t('superAdmin.inquiryUpdated', 'Inquiry updated.'));
                     setSelectedInquiry(null);
                   } finally {
                     setSendingReply(false);
@@ -2605,7 +2591,7 @@ const SuperAdminDashboard = () => {
                 }}
                 className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md cursor-pointer transition flex items-center justify-center gap-1.5"
               >
-                <FaPaperPlane /> Send Reply &amp; Resolve
+                <FaPaperPlane /> {t('superAdmin.sendReplyResolve', 'Send Reply & Resolve')}
               </button>
             </div>
           </div>

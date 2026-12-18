@@ -104,16 +104,13 @@ const ViewPassenger = () => {
           <h2 className="m-0 mb-1 font-black text-[1.35rem] text-slate-900 flex items-center gap-2.5">
             <FaUsers className="text-eb-green" /> {t('agent.passengerDirectory', 'Passenger Directory')}
           </h2>
-          <p className="m-0 text-slate-500 text-[0.85rem]">
-            {t('agent.passengerDirectorySub', 'View all registered passenger bookings, travel schedules, assigned seats, and payment details.')}
-          </p>
         </div>
         <button
           onClick={fetchPassengers}
           disabled={loading}
           className="py-[9px] px-[18px] bg-eb-green hover:bg-[#067328] text-white border-0 rounded-lg font-extrabold text-[0.84rem] cursor-pointer flex items-center gap-[7px] shadow-[0_2px_8px_rgba(7,137,48,0.2)] transition-colors disabled:opacity-50"
         >
-          <FaSync className={loading ? 'fa-spin' : ''} /> {t('common.refreshList', 'Refresh List')}
+          <FaSync className={loading ? 'animate-spin' : ''} /> {t('common.refreshList', 'Refresh List')}
         </button>
       </div>
 
@@ -153,8 +150,8 @@ const ViewPassenger = () => {
 
         <div className="flex gap-1.5 bg-slate-100 rounded-lg p-0.5">
           {[
-            { id: 'ALL', label: `${t('common.all', 'All')} (${bookings.length})` },
-            { id: 'PAID', label: t('payment.paidConfirmed', 'Paid / Confirmed') },
+            { id: 'ALL', label: t('common.all', 'All') },
+            { id: 'PAID', label: t('payment.paidConfirmed', 'Paid') },
             { id: 'PENDING', label: t('payment.pendingHold', 'Pending Hold') },
             { id: 'CANCELLED', label: t('booking.cancelled', 'Cancelled') },
           ].map(tTab => (
@@ -176,7 +173,7 @@ const ViewPassenger = () => {
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
         {loading ? (
           <div className="text-center py-16 px-5 text-slate-500">
-            <FaSync className="fa-spin text-[2rem] text-eb-green mb-3 mx-auto" />
+            <FaSync className="animate-spin text-[2rem] text-eb-green mb-3 mx-auto" />
             <p className="m-0 font-bold">{t('agent.loadingPaxDirectory', 'Loading passenger directory...')}</p>
           </div>
         ) : filtered.length === 0 ? (
@@ -195,7 +192,7 @@ const ViewPassenger = () => {
                   <th className="py-3 px-[18px]">{t('passenger.passenger', 'Passenger')}</th>
                   <th className="py-3 px-[18px]">{t('forms.phone', 'Phone Number')}</th>
                   <th className="py-3 px-[18px]">{t('agent.routeAndDate', 'Route & Date')}</th>
-                  <th className="py-3 px-[18px]">{t('booking.seats', 'Seat(s)')}</th>
+                  <th className="py-3 px-[18px]">{t('booking.seats', 'Seats')}</th>
                   <th className="py-3 px-[18px]">{t('ticket.ticketNumber', 'Ticket No')}</th>
                   <th className="py-3 px-[18px]">{t('ticket.fareStatus', 'Fare & Payment')}</th>
                   <th className="py-3 px-[18px]">{t('common.status', 'Status')}</th>
@@ -275,7 +272,7 @@ const ViewPassenger = () => {
                           </span>
                         ) : (
                           <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[0.72rem] font-extrabold">
-                            {t('payment.pendingHold', 'Pending (5h)')}
+                            {t('payment.pendingHold', 'Pending')}
                           </span>
                         )}
                       </td>
@@ -344,7 +341,7 @@ const ViewPassenger = () => {
             <div className="p-6 flex flex-col gap-[18px]">
               <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
                 <h4 className="m-0 mb-3 text-[0.85rem] font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <FaUser className="text-eb-green" /> {t('booking.passengerInfo', 'Passenger Information (At Registration / Booking)')}
+                  <FaUser className="text-eb-green" /> {t('booking.passengerInfo', 'Passenger Information')}
                 </h4>
                 <div className="grid grid-cols-2 gap-3 text-[0.82rem]">
                   <div>
@@ -360,7 +357,7 @@ const ViewPassenger = () => {
                     <strong className="text-slate-900">{selectedBooking.passenger?.email || '—'}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('forms.gender', 'GENDER / AGE')}</span>
+                    <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('forms.gender', 'GENDER & AGE')}</span>
                     <strong className="text-slate-900">
                       {selectedBooking.passenger?.gender || 'Male'} {selectedBooking.passenger?.age ? `· ${selectedBooking.passenger.age} yrs` : ''}
                     </strong>
@@ -386,9 +383,9 @@ const ViewPassenger = () => {
                     </strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('admin.bus', 'BUS FLEET / OPERATOR')}</span>
+                    <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('admin.bus', 'BUS FLEET')}</span>
                     <strong className="text-slate-900">
-                      Bus {selectedBooking.schedule?.bus?.busNumber || 'EB-101'} ({selectedBooking.schedule?.bus?.type || 'Luxury'}) · {selectedBooking.companyId?.companyName || 'Ethio Trip'}
+                      Bus {selectedBooking.schedule?.bus?.busNumber || 'EB-101'} · {selectedBooking.schedule?.bus?.type || 'Luxury'} · {selectedBooking.companyId?.companyName || 'Ethio Trip'}
                     </strong>
                   </div>
                   <div>
@@ -436,16 +433,32 @@ const ViewPassenger = () => {
                     <strong className="text-slate-900">{selectedBooking.paymentMethod || 'Cash'}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('booking.tripType', 'BOOKING CHANNEL / TRIP TYPE')}</span>
+                    <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('booking.channelAndTripType', 'BOOKING CHANNEL')}</span>
                     <strong className="text-slate-900">
-                      {selectedBooking.bookingChannel || 'Walk-In'} ({selectedBooking.tripType === 'round' ? t('booking.roundTrip', 'Round-Trip') : t('booking.oneWay', 'One-Way')})
+                      {(() => {
+                        const tripLabel = selectedBooking.tripType === 'round'
+                          ? t('booking.roundTrip', 'Round Trip')
+                          : t('booking.oneWay', 'One-Way');
+                        const payMethod = String(selectedBooking.paymentMethod || '').trim().toLowerCase();
+                        const channel = String(selectedBooking.bookingChannel || '').trim().toLowerCase();
+                        const isStaffCashWalkIn =
+                          payMethod === 'cash' &&
+                          (channel === 'walk_in' || channel === 'counter' || !channel);
+                        if (channel === 'phone_call') {
+                          return `${t('booking.phoneCall', 'Phone Call')} · ${tripLabel}`;
+                        }
+                        if (isStaffCashWalkIn) {
+                          return `${t('booking.walkIn', 'Walk-In')} · ${tripLabel}`;
+                        }
+                        return `${t('booking.online', 'Online')} · ${tripLabel}`;
+                      })()}
                     </strong>
                   </div>
                   {selectedBooking.discountAmount > 0 && (
                     <div>
                       <span className="text-slate-500 text-[0.72rem] font-bold block uppercase">{t('admin.discountAmount', 'DISCOUNT APPLIED')}</span>
                       <strong className="text-green-600">
-                        - ETB {selectedBooking.discountAmount} ({selectedBooking.discountCode || 'PROMO'})
+                        - ETB {selectedBooking.discountAmount} · {selectedBooking.discountCode || 'PROMO'}
                       </strong>
                     </div>
                   )}

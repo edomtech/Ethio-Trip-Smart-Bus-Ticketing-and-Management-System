@@ -6,7 +6,7 @@ import { useNotification } from '../../../contexts/NotificationContext';
 import { MESSAGES } from '../../../constants/messages';
 import { useTranslation } from '../../../i18n';
 
-const DEFAULT_CITIES = ['Addis Ababa', 'Dire Dawa', 'Mekelle', 'Hawassa', 'Bahir Dar', 'Jimma', 'Adama', 'Gondar', 'Dessie', 'Jijiga', 'Arba Minch', 'Shashamane'];
+import { DEFAULT_CITIES } from '../../../constants/cities';
 const EMPTY = { from: '', to: '', distance: '', duration: '', stops: '', status: 'active' };
 
 const AdminRoutes = () => {
@@ -235,7 +235,7 @@ const AdminRoutes = () => {
 
       <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
         <h4 className="text-[0.82rem] font-extrabold text-slate-700 mb-2 flex items-center gap-2">
-          <FaCity className="text-emerald-600" /> {t('available cities', 'Available Cities')} ({cities.length})
+          <FaCity className="text-emerald-600" /> {t('available cities', 'Available Cities')}
         </h4>
         <div className="flex flex-wrap gap-1.5">
           {cities.map((c) => (
@@ -274,14 +274,11 @@ const AdminRoutes = () => {
                   type="text"
                   value={newCity}
                   onChange={(e) => setNewCity(e.target.value)}
-                  placeholder="e.g. Shashemene, Bale, Nekemte..."
+                  placeholder="Shashemene, Bale, Nekemte..."
                   required
                   className="w-full px-3 py-2 border-[1.5px] border-slate-200 rounded-lg text-[0.9rem] focus:outline-none focus:border-eb-green"
                 />
               </div>
-              <p className="text-[0.75rem] text-slate-400 m-0">
-                {t('added cities will appear in dropdowns', 'Added cities will appear in the departure and destination dropdowns for routes and bus searches across the platform.')}
-              </p>
               <button
                 type="submit"
                 disabled={savingCity}
@@ -323,7 +320,7 @@ const AdminRoutes = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                    {t('home.from', 'From (Departure City)')} *
+                    {t('home.from', 'Departure City')} *
                   </label>
                   <select
                     value={form.from}
@@ -339,7 +336,7 @@ const AdminRoutes = () => {
                 </div>
                 <div>
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                    {t('home.to', 'To (Destination)')} *
+                    {t('home.to', 'Destination')} *
                   </label>
                   <select
                     value={form.to}
@@ -357,7 +354,7 @@ const AdminRoutes = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                    {t('distance (km)', 'Distance (km)')} *
+                    {t('distance', 'Distance KM')} *
                   </label>
                   <input
                     type="number"
@@ -383,7 +380,7 @@ const AdminRoutes = () => {
               </div>
               <div>
                 <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                  {t('stops optional', 'Stops (comma-separated, optional)')}
+                  {t('stops', 'Stops')}
                 </label>
                 <input
                   type="text"

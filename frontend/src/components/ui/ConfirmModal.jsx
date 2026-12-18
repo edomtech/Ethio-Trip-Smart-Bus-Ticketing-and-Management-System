@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaTrashAlt, FaExclamationTriangle, FaInfoCircle, FaCheckCircle } from 'react-icons/fa';
+import { useTranslation } from '../../i18n';
 
 const VARIANTS = {
   danger: {
@@ -34,6 +35,7 @@ const VARIANTS = {
 };
 
 function ConfirmModal({ state, onConfirm, onCancel }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const confirmRef = useRef(null);
   const cancelRef = useRef(null);
@@ -137,15 +139,17 @@ function ConfirmModal({ state, onConfirm, onCancel }) {
         </div>
 
         <h2 id={titleId} className="text-lg font-black text-slate-900 dark:text-white m-0 mb-2">
-          {state?.title}
+          {typeof state?.title === 'string' ? t(state.title, state.title) : state?.title}
         </h2>
 
         <p id={messageId} className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed m-0 mb-4">
-          {state?.message}
+          {typeof state?.message === 'string' ? t(state.message, state.message) : state?.message}
         </p>
 
         {state?.description ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">{state.description}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            {typeof state.description === 'string' ? t(state.description, state.description) : state.description}
+          </p>
         ) : null}
 
         {state?.itemName ? (
@@ -162,7 +166,7 @@ function ConfirmModal({ state, onConfirm, onCancel }) {
             onClick={onCancel}
             disabled={busy}
           >
-            {state?.cancelLabel || 'Cancel'}
+            {state?.cancelLabel ? t(state.cancelLabel, state.cancelLabel) : t('common.cancel', 'Cancel')}
           </button>
           <button
             ref={confirmRef}
@@ -175,10 +179,10 @@ function ConfirmModal({ state, onConfirm, onCancel }) {
             {busy ? (
               <>
                 <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-                <span>Processing…</span>
+                <span>{t('common.processing', 'Processing…')}</span>
               </>
             ) : (
-              <span>{state?.confirmLabel || variant.label}</span>
+              <span>{state?.confirmLabel ? t(state.confirmLabel, state.confirmLabel) : t(variant.label, variant.label)}</span>
             )}
           </button>
         </div>

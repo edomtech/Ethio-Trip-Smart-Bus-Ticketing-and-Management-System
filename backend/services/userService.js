@@ -1,9 +1,9 @@
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
 const { CANONICAL_ROLES, ROLES } = require('../constants/roles');
+const { isSuperAdmin: isSuper, toIdString } = require('./tenantScope');
 
-const isSuper = (user) => user && user.role === ROLES.SUPER_ADMIN;
-const getCompId = (user) => user?.companyId?._id ? user.companyId._id.toString() : user?.companyId ? user.companyId.toString() : null;
+const getCompId = (user) => toIdString(user?.companyId);
 
 
 const assignableRolesFor = (actor) => {

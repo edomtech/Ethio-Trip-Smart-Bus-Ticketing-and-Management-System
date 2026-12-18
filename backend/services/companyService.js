@@ -4,6 +4,7 @@ const AuditLog = require('../models/AuditLog');
 const Notification = require('../models/Notification');
 const { ROLES } = require('../constants/roles');
 const { sendCompanyApprovedEmail, sendCompanyRejectedEmail } = require('./emailService');
+const { normalizeEmail, validatePasswordStrength } = require('./authService');
 
 
 const createCompanyBySuperAdmin = async (companyData, superAdminUser) => {
@@ -34,8 +35,27 @@ const createCompanyBySuperAdmin = async (companyData, superAdminUser) => {
     throw err;
   }
 
+  if (!normalizeEmail(email)) {
+    const err = new Error('Please provide a valid official company email address.');
+    err.statusCode = 400;
+    throw err;
+  }
+
   if (!adminName || !adminEmail || !adminPassword) {
     const err = new Error('Company administrator name, email, and password are required');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!normalizeEmail(adminEmail)) {
+    const err = new Error('Please provide a valid administrator email address.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const pwError = validatePasswordStrength(adminPassword);
+  if (pwError) {
+    const err = new Error(`Administrator password error: ${pwError}`);
     err.statusCode = 400;
     throw err;
   }
@@ -65,10 +85,17 @@ const createCompanyBySuperAdmin = async (companyData, superAdminUser) => {
     : (status === 'suspended') ? 'suspended'
     : 'active';
 
+  const resolvedChapaEnabled =
+    companyData.payment?.enabled !== undefined
+      ? Boolean(companyData.payment.enabled)
+      : paymentMethods?.chapa?.enabled !== undefined
+        ? Boolean(paymentMethods.chapa.enabled)
+        : true;
+
   const company = await Company.create({
     companyName: companyName.trim(),
     licenseNumber: licenseNumber.trim(),
-    registrationNumber: (registrationNumber || '').trim(),
+    registrationNumber: (registrationNumber || licenseNumber).trim(),
     tinNumber: tinNumber.trim(),
     phone: (phone || '').trim(),
     email: email.toLowerCase().trim(),
@@ -81,14 +108,15 @@ const createCompanyBySuperAdmin = async (companyData, superAdminUser) => {
     paymentMethods: paymentMethods || {
       telebirr: { enabled: true, accountNumber: '' },
       cbe: { enabled: true, accountNumber: '' },
-      chapa: { enabled: true, accountNumber: '' },
+      chapa: { enabled: resolvedChapaEnabled, accountNumber: 'CHAPA-ET-2026-LIVE' },
     },
-    payment: companyData.payment || {
+    payment: {
       provider: 'CHAPA',
-      enabled: !!(paymentMethods?.chapa?.enabled),
-      mode: 'LIVE',
-      splitType: 'percentage',
-      splitValue: 90,
+      subaccountId: companyData.payment?.subaccountId || null,
+      splitType: companyData.payment?.splitType || 'percentage',
+      splitValue: companyData.payment?.splitValue ?? 90,
+      enabled: resolvedChapaEnabled,
+      mode: companyData.payment?.mode || 'LIVE',
     },
     cancellationPolicy: cancellationPolicy || { allowed: true, deadlineHours: 24, refundPercentage: 80 },
   });
@@ -101,6 +129,7 @@ const createCompanyBySuperAdmin = async (companyData, superAdminUser) => {
     role: ROLES.COMPANY_ADMIN,
     companyId: company._id,
     city: city || 'Addis Ababa',
+    isEmailVerified: true,
     isActive: companyStatus === 'active',
   });
 
@@ -162,7 +191,7 @@ const getCompaniesList = async ({ status, search }) => {
 
 const getActiveCompaniesList = async () => {
   return Company.find({ status: 'active' })
-    .select('companyName logo rating totalReviews city description cancellationPolicy phone email')
+    .select('companyName logo busImage rating totalReviews city description cancellationPolicy phone email paymentMethods payment')
     .sort({ companyName: 1 });
 };
 
@@ -305,6 +334,10 @@ const updateCompanyProfile = async (companyId, updateData, adminUser) => {
       }
     }
     company.paymentMethods = merged;
+    if (merged.chapa && typeof merged.chapa.enabled === 'boolean') {
+      if (!company.payment) company.payment = {};
+      company.payment.enabled = merged.chapa.enabled;
+    }
   }
 
   if (!isSuper && updateData.status !== undefined && updateData.status !== company.status) {

@@ -13,8 +13,8 @@ const formatPaymentMethod = (method) => {
   if (!method) return 'Digital Payment';
   const m = String(method).toLowerCase();
   if (m.includes('telebirr')) return 'Telebirr';
-  if (m.includes('cbe')) return 'CBE Birr / Bank Transfer';
-  if (m.includes('cash')) return 'Cash / Counter';
+  if (m.includes('cbe')) return 'CBE Birr';
+  if (m.includes('cash')) return 'Cash Counter';
   if (m.includes('chapa')) return 'Chapa Gateway';
   return method.toUpperCase();
 };
@@ -443,29 +443,29 @@ const CompanyRefunds = () => {
               </div>
               <div>
                 <h3 className="m-0 text-[1rem] font-extrabold text-slate-900">
-                  {modalAction.decision === 'APPROVED' ? 'Approve Refund Request' : 'Reject Refund Request'}
+                  {modalAction.decision === 'APPROVED' ? t('approve refund request', 'Approve Refund Request') : t('reject refund request', 'Reject Refund Request')}
                 </h3>
                 <p className="m-0 text-[0.75rem] text-slate-500">
-                  Ticket: <strong>{modalAction.item.ticketNumber}</strong>
+                  {t('ticket', 'Ticket')}: <strong>{modalAction.item.ticketNumber}</strong>
                 </p>
               </div>
             </div>
 
             <div className="bg-slate-50 border border-slate-200 rounded-[10px] p-3 mb-3.5 text-[0.8rem]">
               <div className="flex justify-between mb-1">
-                <span className="text-slate-500">Passenger:</span>
-                <span className="font-bold text-slate-900">{modalAction.item.passenger?.name || 'Passenger'}</span>
+                <span className="text-slate-500">{t('passenger', 'Passenger')}:</span>
+                <span className="font-bold text-slate-900">{modalAction.item.passenger?.name || t('passenger', 'Passenger')}</span>
               </div>
               <div className="flex justify-between mb-1">
-                <span className="text-slate-500">Route:</span>
+                <span className="text-slate-500">{t('admin.route', 'Route')}:</span>
                 <span className="font-semibold text-slate-700">{modalAction.item.route}</span>
               </div>
               <div className="flex justify-between mb-1">
-                <span className="text-slate-500">Original Paid:</span>
+                <span className="text-slate-500">{t('original fare', 'Original Paid')}:</span>
                 <span className="font-semibold text-slate-800">ETB {modalAction.item.originalFare}</span>
               </div>
               <div className="flex justify-between pt-1.5 border-t border-slate-200">
-                <span className="font-extrabold text-slate-900">Eligible Refund:</span>
+                <span className="font-extrabold text-slate-900">{t('eligible refund', 'Eligible Refund')}:</span>
                 <span className={`font-black text-[0.95rem] ${modalAction.decision === 'APPROVED' ? 'text-green-600' : 'text-red-600'}`}>
                   ETB {modalAction.item.refundAmount}
                 </span>
@@ -474,13 +474,13 @@ const CompanyRefunds = () => {
 
             <div className="mb-4">
               <label className="block text-[0.75rem] font-bold text-slate-700 mb-1.5">
-                Admin Note / Resolution Comment:
+                {t('admin note / resolution comment:', 'Admin Note:')}
               </label>
               <textarea
                 rows={3}
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
-                placeholder="Enter feedback or explanation for the passenger..."
+                placeholder={t('refund.notePlaceholder', 'Enter feedback or explanation for the passenger...')}
                 className="w-full py-2 px-2.5 rounded-lg border border-slate-300 text-[0.82rem] resize-none outline-none focus:border-slate-500 box-border"
               />
             </div>
@@ -491,7 +491,7 @@ const CompanyRefunds = () => {
                 onClick={() => { setModalAction(null); setAdminNote(''); }}
                 className="py-2 px-3.5 bg-slate-100 text-slate-600 border-none rounded-lg text-[0.8rem] font-bold cursor-pointer hover:bg-slate-200 transition-colors"
               >
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </button>
               <button
                 type="button"
@@ -501,7 +501,7 @@ const CompanyRefunds = () => {
                   modalAction.decision === 'APPROVED' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'
                 }`}
               >
-                {processingId === modalAction.item.id ? 'Processing...' : (modalAction.decision === 'APPROVED' ? 'Confirm Approval & Disburse' : 'Confirm Rejection')}
+                {processingId === modalAction.item.id ? t('common.processing', 'Processing...') : (modalAction.decision === 'APPROVED' ? t('confirm approval & disburse', 'Confirm Approval & Disburse') : t('confirm rejection', 'Confirm Rejection'))}
               </button>
             </div>
           </div>
@@ -519,10 +519,10 @@ const CompanyRefunds = () => {
                 </div>
                 <div>
                   <h3 className="m-0 text-base font-extrabold text-slate-900">
-                    Passenger Booking & Payment Details
+                    {t('refund.bookingPaymentDetails', 'Passenger Booking & Payment Details')}
                   </h3>
                   <span className="text-xs text-slate-500 font-mono">
-                    Ticket: {viewModalItem.ticketNumber}
+                    {t('ticket', 'Ticket')}: {viewModalItem.ticketNumber}
                   </span>
                 </div>
               </div>
@@ -538,75 +538,75 @@ const CompanyRefunds = () => {
             <div className="space-y-3 text-xs">
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <FaUser /> Passenger Information
+                  <FaUser /> {t('booking.passengerInfo', 'Passenger Information')}
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Name:</span>
-                  <span className="font-bold text-slate-900">{viewModalItem.passenger?.name || 'Passenger'}</span>
+                  <span className="text-slate-500">{t('forms.fullName', 'Name')}:</span>
+                  <span className="font-bold text-slate-900">{viewModalItem.passenger?.name || t('passenger', 'Passenger')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Phone:</span>
+                  <span className="text-slate-500">{t('forms.phone', 'Phone')}:</span>
                   <span className="font-semibold text-slate-800">{viewModalItem.passenger?.phone || '—'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Email:</span>
+                  <span className="text-slate-500">{t('forms.email', 'Email')}:</span>
                   <span className="font-mono text-slate-800">{viewModalItem.passenger?.email || '—'}</span>
                 </div>
               </div>
 
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <FaBus /> Trip & Booking Information
+                  <FaBus /> {t('booking.tripBookingInfo', 'Trip & Booking Information')}
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Route:</span>
+                  <span className="text-slate-500">{t('admin.route', 'Route')}:</span>
                   <span className="font-bold text-slate-900">{viewModalItem.route}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Departure:</span>
+                  <span className="text-slate-500">{t('departure', 'Departure')}:</span>
                   <span className="font-semibold text-slate-800">
-                    {viewModalItem.departureDate || 'Scheduled date'} at {viewModalItem.departureTime || 'Scheduled time'}
+                    {viewModalItem.departureDate || t('booking.scheduledDate', 'Scheduled date')} {viewModalItem.departureTime || ''}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Seat(s):</span>
+                  <span className="text-slate-500">{t('seats', 'Seats')}:</span>
                   <span className="font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                    {Array.isArray(viewModalItem.seats) && viewModalItem.seats.length > 0 ? viewModalItem.seats.join(', ') : 'Assigned Seat'}
+                    {Array.isArray(viewModalItem.seats) && viewModalItem.seats.length > 0 ? viewModalItem.seats.join(', ') : t('assigned seat', 'Assigned Seat')}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Trip Type:</span>
-                  <span className="font-semibold text-slate-700 uppercase">{viewModalItem.tripType || 'One-Way'}</span>
+                  <span className="text-slate-500">{t('booking.tripType', 'Trip Type')}:</span>
+                  <span className="font-semibold text-slate-700 uppercase">{viewModalItem.tripType === 'round' ? t('booking.roundTrip', 'Round Trip') : t('booking.oneWay', 'One-Way')}</span>
                 </div>
               </div>
 
               <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-1.5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                  <FaMoneyBillWave /> Payment & Refund Status
+                  <FaMoneyBillWave /> {t('refund.paymentAndRefundStatus', 'Payment & Refund Status')}
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500">Payment Status:</span>
+                  <span className="text-slate-500">{t('payment.paymentStatus', 'Payment Status')}:</span>
                   <span className="px-2 py-0.5 rounded-full font-extrabold text-[11px] bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    {viewModalItem.paymentStatus || 'PAID'}
+                    {t((viewModalItem.paymentStatus || 'PAID').toLowerCase(), viewModalItem.paymentStatus || 'PAID')}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-500">Payment Method:</span>
+                  <span className="text-slate-500">{t('payment.paymentMethod', 'Payment Method')}:</span>
                   <span className="font-bold text-slate-900">
                     {formatPaymentMethod(viewModalItem.paymentMethod)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Original Total Fare:</span>
+                  <span className="text-slate-500">{t('refund.originalTotalFare', 'Original Total Fare')}:</span>
                   <span className="font-bold text-slate-900">ETB {Number(viewModalItem.originalFare || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between pt-1 border-t border-slate-200">
-                  <span className="font-extrabold text-slate-900">Refund Amount Requested:</span>
+                  <span className="font-extrabold text-slate-900">{t('refund.amountRequested', 'Refund Amount Requested')}:</span>
                   <span className="font-black text-emerald-600 text-sm">ETB {Number(viewModalItem.refundAmount || 0).toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between pt-1">
-                  <span className="text-slate-500">Reason:</span>
-                  <span className="font-medium text-slate-700 max-w-xs text-right">{viewModalItem.reason || 'Passenger Cancellation'}</span>
+                  <span className="text-slate-500">{t('common.reason', 'Reason')}:</span>
+                  <span className="font-medium text-slate-700 max-w-xs text-right">{viewModalItem.reason || t('refund.paxCancellation', 'Passenger Cancellation')}</span>
                 </div>
               </div>
             </div>

@@ -6,7 +6,7 @@ import {
 import MainLayout from '../layouts/MainLayout';
 import { supportAPI, companyAPI, platformSettingAPI } from '../utils/api';
 import { useTranslation } from '../i18n';
-const CENTRAL_SUPPORT = { _id: 'all', companyName: 'Ethio Trip General Support Desk (Central)' };
+const CENTRAL_SUPPORT = { _id: 'all', companyName: 'Ethio Trip Central Support Desk' };
 
 const ContactPage = () => {
   const { t } = useTranslation();
@@ -95,19 +95,6 @@ const ContactPage = () => {
               <p className="text-xs sm:text-sm text-emerald-100/90 leading-relaxed max-w-xl m-0">
                 {t('contact.heroSubtitle', "We'd love to hear from you. Reach out to us for inquiries, support or feedback.")}
               </p>
-
-              {/* Quick Contacts */}
-              <div className="flex flex-wrap gap-2 pt-1">
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
-                  <FaPhoneAlt className="text-emerald-300 text-[10px]" />
-                  <span>{platformSettings.supportPhone}</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-semibold">
-                  <FaEnvelope className="text-emerald-300 text-[10px]" />
-                  <span>{platformSettings.supportEmail}</span>
-                </div>
-              </div>
             </div>
 
             <div className="lg:col-span-4 hidden sm:flex justify-end">
@@ -142,23 +129,26 @@ const ContactPage = () => {
                     <div className="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl">
                       <FaCheckCircle />
                     </div>
-                    <h3 className="text-base font-black text-slate-900 dark:text-white m-0">Message Sent!</h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 m-0 max-w-xs">Thank you! Your inquiry has been submitted to our support desk. We'll get back to you soon.</p>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white m-0">{t('contact.messageSentTitle', 'Message Sent!')}</h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 m-0 max-w-xs">{t('contact.messageSentDesc', "Thank you! Your inquiry has been submitted to our support desk. We'll get back to you soon.")}</p>
                     <button
                       type="button"
                       onClick={() => setSubmitted(false)}
                       className="mt-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
                     >
-                      Send Another Message
+                      {t('contact.sendAnother', 'Send Another Message')}
                     </button>
                   </div>
                 ) : (
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t('contact.yourName', 'Your Name')}
+                    </label>
                     <input
                       type="text"
-                      placeholder={t('contact.yourName', 'Your Name')}
+                      placeholder=""
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       required
@@ -167,9 +157,12 @@ const ContactPage = () => {
                   </div>
 
                   <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t('contact.emailAddress', 'Email Address')}
+                    </label>
                     <input
                       type="email"
-                      placeholder={t('contact.emailAddress', 'Email Address')}
+                      placeholder=""
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       required
@@ -178,9 +171,12 @@ const ContactPage = () => {
                   </div>
 
                   <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t('contact.phoneNumber', 'Phone Number')}
+                    </label>
                     <input
                       type="tel"
-                      placeholder={t('contact.phoneNumber', 'Phone Number')}
+                      placeholder=""
                       maxLength={10}
                       value={formData.phone}
                       onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
@@ -195,7 +191,7 @@ const ContactPage = () => {
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('contact.chooseOperator', 'Choose Bus Operator / Company to Contact *')}
+                      {t('contact.chooseOperator', 'Choose Bus Operator to Contact *')}
                     </label>
                     <select
                       value={formData.companyId}
@@ -212,9 +208,12 @@ const ContactPage = () => {
                   </div>
 
                   <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t('contact.subject', 'Inquiry Subject')}
+                    </label>
                     <input
                       type="text"
-                      placeholder={t('contact.subject', 'Inquiry Subject / Topic')}
+                      placeholder=""
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                       required
@@ -223,9 +222,12 @@ const ContactPage = () => {
                   </div>
 
                   <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                      {t('contact.message', 'Message')}
+                    </label>
                     <textarea
                       rows={4}
-                      placeholder={t('contact.message', 'Type your question, message, or feedback in detail...')}
+                      placeholder=""
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       required
@@ -257,7 +259,7 @@ const ContactPage = () => {
                       <FaMapMarkerAlt />
                     </div>
                     <div className="flex-1 space-y-1">
-                      <h4 className="text-sm font-bold text-slate-900 dark:text-white m-0">Emare ICT Hub (Platform Support & Tech Center)</h4>
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white m-0">{t('contact.emareHub', 'Emare ICT Hub')}</h4>
                       <p className="text-xs text-slate-500 dark:text-slate-400 m-0">{platformSettings.systemAddress}</p>
                       <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 pt-1">
                         <FaPhoneAlt className="text-[10px]" /> {platformSettings.supportPhone}
@@ -272,7 +274,7 @@ const ContactPage = () => {
                   {companies.filter(c => c._id !== 'all').length > 0 && (
                     <>
                       <h3 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-4 mb-2 flex items-center gap-2">
-                        <FaBuilding /> Registered Bus Companies
+                        <FaBuilding /> {t('contact.registeredCompanies', 'Registered Bus Companies')}
                       </h3>
                       {companies.filter(c => c._id !== 'all').map((comp) => (
                         <div key={comp._id} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex items-start gap-3 hover:border-emerald-300 dark:hover:border-emerald-700 transition-colors">

@@ -159,7 +159,7 @@ const ConductorDashboard = () => {
       if (res.valid) {
         setValidationResult(res.ticket);
         setValidationError('');
-        toast.success(`✅ ${t('ticket.verified', 'Ticket verified for')} ${res.ticket.passengerName} (${t('booking.seat', 'Seat')} ${res.ticket.seatNumber})`);
+        toast.success(`✅ ${t('ticket.verified', 'Ticket verified for')} ${res.ticket.passengerName} · ${t('booking.seat', 'Seat')} ${res.ticket.seatNumber}`);
       } else if (res.status === 'NOT_VERIFIED_BY_AGENT') {
         setValidationResult(res.ticket || null);
         setValidationError('');
@@ -174,7 +174,7 @@ const ConductorDashboard = () => {
       if (errTicket) {
         setValidationResult(errTicket);
       }
-      setValidationError(err.message || t('conductor.invalidTicketOrQR', 'Invalid Ticket / Unrecognized QR Code'));
+      setValidationError(err.message || t('conductor.invalidTicketOrQR', 'Invalid Ticket or Unrecognized QR Code'));
       toast.error(err.message || t('conductor.validationFailed', 'Validation failed'));
     } finally {
       setValidating(false);
@@ -189,7 +189,7 @@ const ConductorDashboard = () => {
       setBoardingSuccess('');
       setValidationError('');
       await ticketAPI.conductorConfirmBoarding({ ticketId: ticket._id, ticketNumber: ticket.ticketNumber });
-      setBoardingSuccess(`${t('conductor.boardingConfirmedFor', 'Boarding confirmed for')} ${ticket.passengerName} (${t('booking.seat', 'Seat')}: ${ticket.seatNumber})!`);
+      setBoardingSuccess(`${t('conductor.boardingConfirmedFor', 'Boarding confirmed for')} ${ticket.passengerName} · ${t('booking.seat', 'Seat')} ${ticket.seatNumber}!`);
       setValidationResult(null);
       setTicketQuery('');
       if (selectedTrip) fetchTripManifest(selectedTrip._id);
@@ -400,7 +400,7 @@ const ConductorDashboard = () => {
         </header>
 
         <div className="p-4 sm:p-7 flex flex-col gap-6 flex-1 overflow-y-auto">
-          {assignedTrips.length > 0 && activeTab !== 'report_problem' && (
+          {assignedTrips.length > 0 && (activeTab === 'dashboard' || activeTab === 'passenger_list') && (
             <div className="bg-white rounded-2xl p-4.5 border border-slate-200 flex items-center justify-between flex-wrap gap-3 shadow-sm">
               <div className="flex items-center gap-3">
                 <span className="font-extrabold text-[0.88rem] text-slate-500">{t('conductor.activeTrip', 'Active Trip:')}</span>
@@ -414,17 +414,20 @@ const ConductorDashboard = () => {
                 >
                   {assignedTrips.map((item) => (
                     <option key={item._id} value={item._id}>
-                      {item.tripId} • {t(item.route?.from, item.route?.from)} → {t(item.route?.to, item.route?.to)} ({item.date} @ {item.departureTime})
+                      {item.tripId} • {t(item.route?.from, item.route?.from)} → {t(item.route?.to, item.route?.to)} · {item.date} @ {item.departureTime}
                     </option>
                   ))}
                 </select>
               </div>
 
               {selectedTrip && (
-                <div className="flex gap-3.5 text-[0.82rem] text-slate-600">
+                <div className="flex gap-3.5 text-[0.82rem] text-slate-600 flex-wrap">
                   <span>{t('admin.bus', 'Bus:')} <strong>{selectedTrip.bus?.busNumber || '—'}</strong></span>
                   <span>{t('conductor.departure', 'Departure:')} <strong>{selectedTrip.departureTime}</strong></span>
                   <span>{t('conductor.date', 'Date:')} <strong>{selectedTrip.date}</strong></span>
+                  {selectedTrip.boardingTerminal && (
+                    <span className="text-emerald-700">{t('schedule.boardingTerminal', 'Terminal:')} <strong>{selectedTrip.boardingTerminal}</strong></span>
+                  )}
                 </div>
               )}
             </div>
@@ -563,7 +566,7 @@ const ConductorDashboard = () => {
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                                 <span className="text-slate-500">{t('conductor.checkedIn', 'Checked-In')}</span>
                               </div>
-                              <strong className="text-slate-900">{boarded} ({boardedPercent}%)</strong>
+                              <strong className="text-slate-900">{boarded} · {boardedPercent}%</strong>
                             </div>
 
                             <div className="flex items-center justify-between">
@@ -571,7 +574,7 @@ const ConductorDashboard = () => {
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                                 <span className="text-slate-500">{t('conductor.notCheckedIn', 'Not Checked-In')}</span>
                               </div>
-                              <strong className="text-slate-900">{remaining} ({remainingPercent}%)</strong>
+                              <strong className="text-slate-900">{remaining} · {remainingPercent}%</strong>
                             </div>
 
                             <div className="flex items-center justify-between">
@@ -579,7 +582,7 @@ const ConductorDashboard = () => {
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
                                 <span className="text-slate-500">{t('conductor.noShow', 'No Show')}</span>
                               </div>
-                              <strong className="text-slate-900">0 (0%)</strong>
+                              <strong className="text-slate-900">0</strong>
                             </div>
 
                             <div className="flex items-center justify-between">
@@ -587,7 +590,7 @@ const ConductorDashboard = () => {
                                 <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
                                 <span className="text-slate-500">{t('booking.cancelled', 'Cancelled')}</span>
                               </div>
-                              <strong className="text-slate-900">0 (0%)</strong>
+                              <strong className="text-slate-900">0</strong>
                             </div>
                           </div>
                         </div>
@@ -611,7 +614,7 @@ const ConductorDashboard = () => {
                     }}
                     className="flex items-center gap-2 px-5.5 py-3 bg-indigo-600 text-white border-none rounded-[10px] font-extrabold text-[0.85rem] cursor-pointer shadow-[0_4px_12px_rgba(79,70,229,0.3)] hover:bg-indigo-700 transition-colors"
                   >
-                    <FaQrcode /> {t('conductor.scanBoardPassenger', 'Scan / Board Passenger')}
+                    <FaQrcode /> {t('conductor.scanBoardPassenger', 'Scan & Board Passenger')}
                   </button>
 
                   <button
@@ -675,10 +678,10 @@ const ConductorDashboard = () => {
               <div className="flex justify-between items-center mb-4 flex-wrap gap-2.5">
                 <div>
                   <h3 className="m-0 mb-1 text-[1.2rem] font-black text-slate-900">
-                    {t('conductor.passengerManifest', 'Passenger Manifest')} ({selectedTrip?.tripId || t('conductor.selectedTrip', 'Selected Trip')})
+                    {t('conductor.passengerManifest', 'Passenger Manifest')} · {selectedTrip?.tripId || t('conductor.selectedTrip', 'Selected Trip')}
                   </h3>
                   <p className="m-0 text-slate-500 text-[0.82rem]">
-                    {t(selectedTrip?.route?.from, selectedTrip?.route?.from)} → {t(selectedTrip?.route?.to, selectedTrip?.route?.to)} {t('conductor.on', 'on')} {selectedTrip?.date} ({selectedTrip?.departureTime})
+                    {t(selectedTrip?.route?.from, selectedTrip?.route?.from)} → {t(selectedTrip?.route?.to, selectedTrip?.route?.to)} · {selectedTrip?.date} · {selectedTrip?.departureTime}
                   </p>
                 </div>
 
@@ -688,11 +691,11 @@ const ConductorDashboard = () => {
                     onChange={(e) => setManifestFilter(e.target.value)}
                     className="px-3 py-2 rounded-lg border-[1.5px] border-slate-300 text-[0.85rem] focus:outline-none focus:border-indigo-500"
                   >
-                    <option value="ALL">{t('common.allPassengers', 'All Passengers')} ({manifest.length})</option>
-                    <option value="BOARDED">{t('booking.boarded', 'Boarded')} ({manifestStats.boarded})</option>
-                    <option value="NOT_BOARDED">{t('booking.notBoarded', 'Not Boarded')} ({manifestStats.notBoarded})</option>
-                    <option value="VERIFIED">{t('conductor.agentVerified', 'Agent Verified')} ({manifestStats.verified})</option>
-                    <option value="INVALID">{t('conductor.agentPendingInvalid', 'Agent Pending / Invalid')} ({manifestStats.pendingVerification})</option>
+                    <option value="ALL">{t('common.allPassengers', 'All Passengers')}</option>
+                    <option value="BOARDED">{t('booking.boarded', 'Boarded')}</option>
+                    <option value="NOT_BOARDED">{t('booking.notBoarded', 'Not Boarded')}</option>
+                    <option value="VERIFIED">{t('conductor.agentVerified', 'Agent Verified')}</option>
+                    <option value="INVALID">{t('conductor.agentPendingInvalid', 'Pending or Invalid')}</option>
                   </select>
                 </div>
               </div>
@@ -783,23 +786,6 @@ const ConductorDashboard = () => {
 
           {(activeTab === 'scan_board' || activeTab === 'verify_ticket' || activeTab === 'confirm_boarding') && (
             <div className="flex flex-col gap-5">
-              <div className="bg-[#1e1b4b] text-white rounded-2xl p-4 px-5 flex justify-between items-center flex-wrap gap-3">
-                <div>
-                  <div className="text-[0.72rem] uppercase tracking-wider text-indigo-300 font-bold">
-                    {t('conductor.activeBoardingTrip', 'Active Boarding Trip')}
-                  </div>
-                  <div className="text-[1.1rem] font-black flex items-center gap-2">
-                    <FaBus className="text-sky-400" /> {selectedTrip?.tripId || t('conductor.trip', 'Trip')} — {t(selectedTrip?.route?.from, selectedTrip?.route?.from)} → {t(selectedTrip?.route?.to, selectedTrip?.route?.to)}
-                  </div>
-                </div>
-                <div className="flex gap-4 text-[0.82rem]">
-                  <div><strong>{t('conductor.date', 'Date:')}</strong> {selectedTrip?.date}</div>
-                  <div><strong>{t('conductor.departure', 'Departure:')}</strong> {selectedTrip?.departureTime}</div>
-                  <div><strong>{t('admin.bus', 'Bus:')}</strong> {selectedTrip?.bus?.busNumber}</div>
-                  <div><strong>{t('conductor.boarded', 'Boarded:')}</strong> <span className="text-emerald-400 font-extrabold">{manifestStats.boarded} / {manifestStats.total}</span></div>
-                </div>
-              </div>
-
               <div className="bg-white rounded-[20px] p-5.5 px-7 border border-slate-200 shadow-[0_10px_30px_rgba(0,0,0,0.05)] flex items-center gap-3.5 flex-wrap">
                 <div className="flex-1 min-w-[260px] relative flex items-center">
                   <FaSearch className="absolute left-4 text-slate-400 text-base pointer-events-none" />
@@ -880,7 +866,7 @@ const ConductorDashboard = () => {
 
                           <div>
                             <div className="text-[0.72rem] text-slate-500 font-bold">{t('ticket.fareStatus', 'Fare & Payment')}</div>
-                            <div className="font-extrabold text-green-600">ETB {validationResult.price || selectedTrip?.price || 950} ({t('payment.paid', 'PAID')})</div>
+                            <div className="font-extrabold text-green-600">ETB {validationResult.price || selectedTrip?.price || 950} · {t('payment.paid', 'PAID')}</div>
                           </div>
 
                           <div>
@@ -936,7 +922,7 @@ const ConductorDashboard = () => {
                   {!validating && validationError && (!validationResult || validationResult.verificationStatus === 'VERIFIED') && (
                     <div className="bg-red-50 rounded-2xl border-2 border-red-500 p-6">
                       <div className="flex items-center gap-2.5 text-red-600 font-black text-[1.05rem] mb-1.5">
-                        <FaTimesCircle className="text-[1.3rem]" /> {t('conductor.rejectedInvalid', 'BOARDING REJECTED / INVALID TICKET')}
+                        <FaTimesCircle className="text-[1.3rem]" /> {t('conductor.rejectedInvalid', 'BOARDING REJECTED')}
                       </div>
                       <div className="text-[0.88rem] text-red-800">{validationError}</div>
                     </div>
@@ -975,12 +961,9 @@ const ConductorDashboard = () => {
           {activeTab === 'report_problem' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                <h3 className="m-0 mb-1.5 text-[1.2rem] font-black text-slate-900">
-                  ⚠️ {t('conductor.reportProblemTitle', 'Report Passenger / Ticket Problem')}
+                <h3 className="m-0 mb-5 text-[1.2rem] font-black text-slate-900">
+                  ⚠️ {t('conductor.reportProblemTitle', 'Report Problem')}
                 </h3>
-                <p className="text-slate-500 text-[0.82rem] mb-5">
-                  {t('conductor.reportProblemSub', 'Directly report seat mismatches, duplicate tickets, or passenger incidents to Company Admin')}
-                </p>
 
                 <form onSubmit={handleSubmitProblem} className="flex flex-col gap-3.5">
                   <div>
@@ -1004,7 +987,7 @@ const ConductorDashboard = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[0.8rem] font-bold mb-1 text-slate-700">{t('conductor.passengerNameOpt', 'Passenger Name (Optional)')}</label>
+                      <label className="block text-[0.8rem] font-bold mb-1 text-slate-700">{t('conductor.passengerNameOpt', 'Passenger Name')}</label>
                       <input
                         type="text"
                         placeholder=""
@@ -1014,7 +997,7 @@ const ConductorDashboard = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[0.8rem] font-bold mb-1 text-slate-700">{t('conductor.ticketNumberOpt', 'Ticket Number (Optional)')}</label>
+                      <label className="block text-[0.8rem] font-bold mb-1 text-slate-700">{t('conductor.ticketNumberOpt', 'Ticket Number')}</label>
                       <input
                         type="text"
                         placeholder=""
@@ -1095,8 +1078,7 @@ const ConductorDashboard = () => {
 
           {activeTab === 'profile' && (
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm max-w-[600px]">
-              <h3 className="m-0 mb-1.5 text-[1.2rem] font-black text-slate-900">{t('conductor.conductorProfile', 'Conductor Profile')}</h3>
-              <p className="text-slate-500 text-[0.85rem] mb-5">{t('conductor.updateContactPassword', 'Update your contact information and password')}</p>
+              <h3 className="m-0 mb-5 text-[1.2rem] font-black text-slate-900">{t('conductor.conductorProfile', 'Conductor Profile')}</h3>
 
               <form onSubmit={handleSaveProfile} className="flex flex-col gap-3.5">
                 <div>

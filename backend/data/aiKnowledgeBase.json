@@ -1,0 +1,362 @@
+{
+  "version": "1.0.0",
+  "cities": [
+    {
+      "canonical": "Addis Ababa",
+      "aliases": ["addis ababa", "addis", "finfinne", "finfinnee", "አዲስ አበባ", "አዲስ", "ፊንፊኔ", "sheger", "aa"]
+    },
+    {
+      "canonical": "Bahir Dar",
+      "aliases": ["bahir dar", "bahirdar", "bahar dar", "bahr dar", "ባህር ዳር", "ባህርዳር", "ባሕር ዳር", "baahir daar"]
+    },
+    {
+      "canonical": "Hawassa",
+      "aliases": ["hawassa", "awassa", "hawasa", "awasa", "ሀዋሳ", "ሐዋሳ", "hawaasaa"]
+    },
+    {
+      "canonical": "Gondar",
+      "aliases": ["gondar", "gonder", "ጎንደር", "gondor"]
+    },
+    {
+      "canonical": "Mekelle",
+      "aliases": ["mekelle", "mekele", "meqele", "መቀሌ", "መቐለ", "maqaalee"]
+    },
+    {
+      "canonical": "Dire Dawa",
+      "aliases": ["dire dawa", "diredawa", "dire", "ድሬዳዋ", "ድሬ ዳዋ", "dirree dhawaa"]
+    },
+    {
+      "canonical": "Jimma",
+      "aliases": ["jimma", "jima", "ጅማ", "jimmaa"]
+    },
+    {
+      "canonical": "Dessie",
+      "aliases": ["dessie", "dese", "desie", "ደሴ", "dasee"]
+    },
+    {
+      "canonical": "Harar",
+      "aliases": ["harar", "harer", "ሐረር", "ሀረር", "hararii"]
+    },
+    {
+      "canonical": "Adama",
+      "aliases": ["adama", "nazret", "nazareth", "አዳማ", "ናዝሬት", "adaamaa"]
+    },
+    {
+      "canonical": "Arba Minch",
+      "aliases": ["arba minch", "arbaminch", "arba", "አርባ ምንጭ", "arbaa minch"]
+    },
+    {
+      "canonical": "Jijiga",
+      "aliases": ["jijiga", "jigjiga", "ጅጅጋ", "jijjigaa"]
+    },
+    {
+      "canonical": "Bishoftu",
+      "aliases": ["bishoftu", "debre zeit", "ቢሾፍቱ", "bishooftuu"]
+    },
+    {
+      "canonical": "Shashamane",
+      "aliases": ["shashamane", "shashemene", "ሻሸመኔ", "shaashamannee"]
+    },
+    {
+      "canonical": "Debre Markos",
+      "aliases": ["debre markos", "markos", "ደብረ ማርቆስ"]
+    },
+    {
+      "canonical": "Debre Birhan",
+      "aliases": ["debre birhan", "birhan", "ደብረ ብርሃን"]
+    },
+    {
+      "canonical": "Nekemte",
+      "aliases": ["nekemte", "naqamtee", "ነቀምቴ"]
+    }
+  ],
+  "synonyms": {
+    "bus": ["buses", "coach", "coaches", "vehicle", "trip", "trips", "ride", "አውቶቡስ", "አውቶቡሶች", "ባስ", "busii", "atoobisii"],
+    "ticket": ["tickets", "eticket", "e-ticket", "pass", "qr", "boarding", "ትኬት", "ቲኬት", "ትኬቶች", "ኢ-ትኬት", "tikkeettii", "waraqaa"],
+    "book": ["booking", "bookings", "reserve", "reservation", "buy", "purchase", "order", "መያዝ", "መቁረጥ", "ቦታ", "ማስያዝ", "qabachuu", "bitachuu"],
+    "seat": ["seats", "chair", "layout", "place", "ወንበር", "ወንበሮች", "መቀመጫ", "teessoo"],
+    "pay": ["payment", "payments", "checkout", "chapa", "telebirr", "cbe", "birr", "receipt", "transfer", "ክፍያ", "መክፈል", "ቴሌብር", "ቻፓ", "kaffaltii", "kaffaluu"],
+    "cancel": ["cancellation", "cancelled", "abort", "drop", "ሰርዝ", "መሰረዝ", "ስረዛ", "haquu", "dhiisuu"],
+    "refund": ["refunds", "money back", "reimburse", "return money", "payout", "ተመላሽ", "ገንዘብ", "deebii", "maallaqa"],
+    "schedule": ["schedules", "timetable", "time", "departure", "arrival", "when", "available", "መርሃ ግብር", "ሰዓት", "ቀን", "መነሻ", "sagantaa", "yoom"],
+    "price": ["fare", "cost", "fee", "money", "etb", "expensive", "cheap", "discount", "promo", "ዋጋ", "ብር", "ቅናሽ", "gatii"],
+    "company": ["companies", "operator", "operators", "partner", "partners", "line", "fleet", "ኩባንያ", "ድርጅት", "ኦፕሬተር", "dhaabbata", "kaampaanii"],
+    "account": ["login", "signin", "register", "signup", "password", "otp", "verify", "profile", "መለያ", "መግባት", "መመዝገብ", "ይለፍ ቃል", "galmaa"],
+    "help": ["support", "contact", "agent", "problem", "issue", "complaint", "እርዳታ", "ድጋፍ", "ችግር", "gargaarsa", "deeggarsa"],
+    "hold": ["holding", "expire", "expiration", "timeout", "15", "10", "minute", "minutes", "ቆይታ", "ደቂቃ", "daqiqaa"]
+  },
+  "stopwords": [
+    "a", "an", "the", "is", "are", "was", "were", "be", "been", "am", "i", "me", "my",
+    "you", "your", "we", "our", "it", "its", "this", "that", "in", "on", "at", "for",
+    "of", "with", "and", "or", "can", "could", "would", "should", "do", "does", "did",
+    "please", "tell", "give", "want", "need", "know", "about", "what", "which", "how",
+    "ነው", "ናቸው", "እና", "ላይ", "ውስጥ", "ወደ", "ከ", "ስለ", "እባክዎ", "ምን", "እንዴት",
+    "fi", "kan", "itti", "irra", "akka", "maal", "maali", "mee", "ani"
+  ],
+  "intents": [
+    {
+      "id": "greeting",
+      "category": "general",
+      "action": null,
+      "title": "Greeting & Capabilities",
+      "keywords": ["hello", "hi", "hey", "selam", "good morning", "good afternoon", "good evening", "akkam", "nagaa", "ሰላም", "ታዲያስ", "እንደምን"],
+      "utterances": [
+        "hello", "hi there", "good morning", "selam", "akkam jirta", "ሰላም እንዴት ነህ", "who are you", "what can you do", "help me"
+      ],
+      "responses": {
+        "en": "Hello{{nameSuffix}}! I am your **Ethio Trip Travel Assistant**.\n\nI can help you with:\n• **Finding & comparing bus schedules** (e.g., *\"Buses from Addis Ababa to Bahir Dar tomorrow\"*)\n• **Checking live seat availability & fares**\n• **Booking & 15-minute seat holding rules**\n• **Chapa, Telebirr & CBE Birr payments**\n• **E-Tickets, QR boarding, cancellations & refunds**\n• **Viewing your personal bookings, tickets, and refund status** (when signed in)\n\nWhat would you like to check?",
+        "am": "ሰላም{{nameSuffix}}! እኔ የ**ኢትዮ ትሪፕ (Ethio Trip)** የተጓዦች ረዳት ነኝ።\n\nበሚከተሉት ልረዳዎ እችላለሁ፦\n• **የአውቶቡስ መርሃ-ግብር መፈለግ** (ለምሳሌ፦ *\"ከአዲስ አበባ ወደ ባህር ዳር ነገ\"*)\n• **ክፍት ወንበሮችን እና ዋጋን ማየት**\n• **የቦታ ማስያዝ እና የ15 ደቂቃ የወንበር መያዣ ደንብ**\n• **በChapa፣ Telebirr እና CBE Birr ስለሚፈጸም ክፍያ**\n• **ኢ-ትኬት፣ QR ኮድ፣ ስረዛ እና የተመላሽ ገንዘብ መመሪያ**\n\nምን ልርዳዎ?",
+        "om": "Akkam{{nameSuffix}}! Ani **Gargaaraa Imalaa Ethio Trip** ti.\n\nWantoota armaan gadiitiin si gargaaruu nan danda'a:\n• **Sagantaa atoobisii barbaaduu** (fkn: *\"Finfinnee irraa gara Baahir Daar boru\"*)\n• **Teessoo banaa fi gatii imalaa ilaaluu**\n• **Seera qabannaa teessoo daqiiqaa 15**\n• **Kaffaltii Chapa, Telebirr fi CBE Birr**\n• **E-Tikkeettii QR, haquu fi deebii maallaqaa**\n\nMaal siif gargaaru?"
+      }
+    },
+    {
+      "id": "available_buses",
+      "category": "schedules",
+      "action": "list_available_buses",
+      "title": "Available Buses & Schedules",
+      "keywords": ["available buses", "show buses", "list buses", "upcoming trips", "schedules", "what buses", "bus timetable", "departures", "buses today", "buses tomorrow", "ያሉ አውቶቡሶች", "መርሃ ግብር", "አውቶቡስ አሳየኝ", "atoobisii jiru", "sagantaa"],
+      "utterances": [
+        "show me available buses",
+        "what buses are available",
+        "list upcoming bus schedules",
+        "available trips today",
+        "see all buses",
+        "ያሉ አውቶቡሶችን አሳየኝ",
+        "የአውቶቡስ መርሃ ግብር",
+        "atoobisiiwwan jiran naaf agarsiisi"
+      ],
+      "responses": {
+        "en": "Let me check the live scheduled buses in our system for you.",
+        "am": "በስርዓቱ ውስጥ ያሉ ንቁ የአውቶቡስ መርሃ-ግብሮችን እየፈተሽኩ ነው።",
+        "om": "Sagantaalee atoobisii sirna keessa jiran siif ilaalaa jira."
+      }
+    },
+    {
+      "id": "search_buses_guide",
+      "category": "schedules",
+      "action": "search_buses_prompt",
+      "title": "How to Search Buses",
+      "keywords": ["search bus", "find bus", "travel from", "go to", "route", "destinations", "cities", "መፈለግ", "መሄድ", "መስመር", "ከተማ", "barbaaduu", "imala"],
+      "utterances": [
+        "how do i search for a bus",
+        "which cities do you cover",
+        "find me a bus",
+        "routes available",
+        "አውቶቡስ እንዴት ልፈልግ",
+        "የትኞቹ ከተሞች አሉ",
+        "magaalaa kamfaa jira"
+      ],
+      "responses": {
+        "en": "To search for buses on Ethio Trip, tell me your **origin**, **destination**, and **date** (for example: *\"Bus from Addis Ababa to Hawassa tomorrow\"*), or go to **Search & Book Bus** in your dashboard.\n\nPopular cities include Addis Ababa, Bahir Dar, Hawassa, Gondar, Mekelle, Dire Dawa, Jimma, Dessie, Harar, Adama, Arba Minch, and Jijiga.",
+        "am": "በኢትዮ ትሪፕ አውቶቡስ ለመፈለግ **መነሻ ከተማ**፣ **መድረሻ ከተማ** እና **ቀን** ይንገሩኝ (ለምሳሌ፦ *\"ነገ ከአዲስ አበባ ወደ ሀዋሳ\"*) ወይም **Search & Book Bus** የሚለውን ይክፈቱ።",
+        "om": "Atoobisii barbaaduuf **magaalaa ka'umsaa**, **magaalaa gahumsaa** fi **guyyaa** natti himi (fkn: *\"Finfinnee irraa gara Hawaasaa boru\"*), ykn fuula **Search & Book Bus** seeni."
+      }
+    },
+    {
+      "id": "booking_process",
+      "category": "booking",
+      "action": null,
+      "title": "How to Book a Seat",
+      "keywords": ["how to book", "book seat", "book ticket", "booking process", "reserve seat", "select seat", "round trip", "one way", "ትኬት እንዴት ልቁረጥ", "እንዴት ልያዝ", "ወንበር ምርጫ", "akkamitti qabadha", "teessoo filachuu"],
+      "utterances": [
+        "how do i book a bus ticket",
+        "how to select seats",
+        "steps to reserve a seat",
+        "can i book a round trip",
+        "tkt meyaz efelgalehu",
+        "ትኬት እንዴት መያዝ ይቻላል",
+        "akkamittin tikkeettii qabadha"
+      ],
+      "responses": {
+        "en": "**How to Book a Bus Ticket on Ethio Trip:**\n1. Open **Search & Book Bus** (or choose **One Way** / **Round Trip** — Round Trip gives an automatic **10% discount**).\n2. Select your departure city, destination city, and travel date.\n3. Compare operators, departure times, and fares, then click **Select Seats**.\n4. Pick your seat(s) on the interactive seat map and enter passenger details (age 18+).\n5. Complete payment within the **15-minute seat hold** window via **Chapa** (or upload a Telebirr/CBE receipt) to activate your QR E-Ticket.",
+        "am": "**በኢትዮ ትሪፕ ትኬት የመቁረጥ ደረጃዎች፦**\n1. **Search & Book Bus** ን ይክፈቱ (ለደርሶ መልስ **10% ቅናሽ** ያገኛሉ)።\n2. መነሻ ከተማ፣ መድረሻ ከተማ እና የጉዞ ቀን ይምረጡ።\n3. ኦፕሬተሮችን፣ ዋጋን እና ሰዓትን በማነጻጸር **Select Seats** ን ይጫኑ።\n4. በወንበር ካርታው ላይ ወንበርዎን ይምረጡ እና የተሳፋሪ መረጃ ያስገቡ።\n5. በ**15 ደቂቃ** የወንበር መያዣ ጊዜ ውስጥ በ**Chapa** (ወይም በቴሌብር/CBE ደረሰኝ) ክፍያ በመፈጸም የQR ኢ-ትኬትዎን ያግኙ።",
+        "om": "**Akkaataa Tikkeettii Atoobisii Itti Qabatan:**\n1. **Search & Book Bus** banaa (Imala deebii waliin **hir'ina 10%** argattu).\n2. Magaalaa ka'umsaa, gahumsaa fi guyyaa filadhaa.\n3. Gatii fi sa'aatii wal bira qabuun **Select Seats** tuqaa.\n4. Teessoo keessan filadhaa, odeeffannoo imaltootaa guutaa.\n5. Daqiiqaa **15** keessatti karaa **Chapa** (ykn nagahee Telebirr/CBE olkaa'uun) kaffaltii xumuraa."
+      }
+    },
+    {
+      "id": "seat_hold_policy",
+      "category": "booking",
+      "action": null,
+      "title": "15-Minute Seat Hold & 1-Minute Departure Cutoff",
+      "keywords": ["seat hold", "hold time", "15 minute", "15 minutes", "10 minute", "1 minute", "expire", "auto cancel", "unpaid", "timeout", "reservation expire", "የወንበር መያዣ", "15 ደቂቃ", "1 ደቂቃ", "10 ደቂቃ", "በራስ ሰር", "daqiiqaa 15", "daqiiqaa 1"],
+      "utterances": [
+        "how long are seats held",
+        "what happens if i forget to pay",
+        "when does unpaid booking cancel",
+        "15 minute seat hold rule",
+        "what happens close to departure time",
+        "ክፍያ ባልከፍል ወንበሩ ስንት ደቂቃ ይቆያል",
+        "yoo kaffaluu dagadhe maaltu ta'a"
+      ],
+      "responses": {
+        "en": "**Seat Hold & Auto-Cancellation Policy:**\n• **Standard Hold (15 Minutes):** When you reserve seats, they are held exclusively for you for **15 minutes**. If you forget or fail to pay within 15 minutes, the system **automatically cancels** the booking and releases the seats for other passengers.\n• **Near-Departure Rule (10 Minutes Before Departure):** The 15-minute hold applies only up until **10 minutes before the scheduled departure time**. Once within 10 minutes of departure, if payment is not completed immediately, the system **automatically cancels the unpaid booking in 1 minute** and releases the seats.",
+        "am": "**የወንበር መያዣ እና በራስ-ሰር የመሰረዝ ደንብ፦**\n• **መደበኛ የ15 ደቂቃ መያዣ፦** ወንበር ሲመርጡ ክፍያ እስኪፈጽሙ ድረስ ለ**15 ደቂቃ** ይያዝልዎታል። በ15 ደቂቃ ውስጥ ካልከፈሉ ስርዓቱ በራስ-ሰር ይሰርዘውና ወንበሩን ይለቃል።\n• **ከመነሻ 10 ደቂቃ በፊት ያለው ህግ፦** የ15 ደቂቃው መያዣ የሚሰራው ከጉዞው መነሻ **10 ደቂቃ በፊት** ድረስ ብቻ ነው። ከመነሻው 10 ደቂቃ ባነሰ ጊዜ ውስጥ ክፍያ ካልተፈጸመ ስርዓቱ ወዲያውኑ በ**1 ደቂቃ** ውስጥ በራስ-ሰር ይሰርዘዋል።",
+        "om": "**Seera Qabannaa Teessoo fi Ofumaan Haquu:**\n• **Qabannaa Idilee (Daqiiqaa 15):** Teessoon erga qabatamee booda hanga kaffaltii xumurtutti **daqiiqaa 15** qofaaf qabama. Yoo daqiiqaa 15 keessatti kaffaltii hin raawwanne, sirni ofumaan haqee teessoo gadhiisa.\n• **Seera Daqiiqaa 10 Ka'umsa Dura:** Qabannaan daqiiqaa 15 kan hojjetu ka'umsa sa'aatii **daqiiqaa 10 dura** qofa. Daqiiqaa 10 caalaa yoo dhiyaate, yoo battalumatti hin kaffalle sirni **daqiiqaa 1** keessatti ofumaan haqa."
+      }
+    },
+    {
+      "id": "payment_methods",
+      "category": "payment",
+      "action": null,
+      "title": "Payment Methods (Chapa, Telebirr, CBE Birr)",
+      "keywords": ["how to pay", "payment method", "chapa", "telebirr", "cbe", "cbe birr", "bank transfer", "receipt", "upload receipt", "card", "checkout", "ክፍያ", "ቴሌብር", "ሲቢኢ", "ቻፓ", "ደረሰኝ", "kaffaltii", "chapa"],
+      "utterances": [
+        "how can i pay",
+        "what payment methods are supported",
+        "does chapa work",
+        "how to pay with telebirr or cbe",
+        "how does receipt approval work",
+        "በምን መክፈል እችላለሁ",
+        "የክፍያ ዘዴዎች ምንድን ናቸው",
+        "karaa kamiin kaffaluu danda'a"
+      ],
+      "responses": {
+        "en": "**Supported Payment Methods on Ethio Trip:**\n1. **Chapa Gateway (Instant Verification):** Pay online using Telebirr, CBE Birr, Awash, or bank cards. Your booking and QR E-Ticket activate immediately upon payment.\n2. **Telebirr Direct / CBE Birr Transfer (Receipt Upload):** Transfer the exact fare to the bus company's displayed Telebirr or CBE account number, upload a clear screenshot/photo of your receipt with the transaction reference, and the company's ticketing staff will verify and approve your E-Ticket.",
+        "am": "**በኢትዮ ትሪፕ የሚገኙ የክፍያ ዘዴዎች፦**\n1. **Chapa Gateway (ፈጣን ማረጋገጫ)፦** በቴሌብር፣ ሲቢኢ ብር፣ አዋሽ ወይም ካርድ በቀጥታ ይክፈሉ፤ ትኬትዎ ወዲያውኑ ይረጋገጣል።\n2. **ቴሌብር ወይም CBE Birr ቀጥታ ዝውውር፦** ወደ ኩባንያው የሂሳብ ቁጥር ከላኩ በኋላ የደረሰኙን ፎቶ እና የግብይት መለያ (Reference) በመስቀል የኩባንያው ወኪል ሲያጸድቀው ኢ-ትኬትዎ ይከፈታል።",
+        "om": "**Karaalee Kaffaltii Ethio Trip:**\n1. **Chapa Gateway (Mirkaneessa Battalaa):** Telebirr, CBE Birr, ykn kaardii baankiitiin kaffalaa. Tikkeettiin keessan battalumatti ni hojjeta.\n2. **Ergaa Telebirr / CBE Birr:** Gara herrega dhaabbata atoobisiitti erguun suuraa nagahee (receipt) olkaa'aa; hojjetaan dhaabbatichaa yoo mirkaneesse E-Tikkeettiin keessan ni banama."
+      }
+    },
+    {
+      "id": "eticket_qr",
+      "category": "tickets",
+      "action": "my_tickets",
+      "title": "E-Tickets, PDF Download & QR Boarding",
+      "keywords": ["e-ticket", "eticket", "ticket", "qr code", "download ticket", "pdf", "print ticket", "where is my ticket", "boarding", "conductor scan", "ኢ-ትኬት", "QR ኮድ", "ትኬት አውርድ", "መሳፈር", "tikkeettii buufachuu", "qr"],
+      "utterances": [
+        "where can i find my ticket",
+        "how do i download my e-ticket pdf",
+        "how does qr boarding work",
+        "conductor scan ticket",
+        "ትኬቴን እንዴት ላውርድ",
+        "ትኬቴ የት ነው ያለው",
+        "tikkeettii koo eessaa argadha"
+      ],
+      "responses": {
+        "en": "**How to Access & Use Your E-Ticket:**\n1. After payment confirmation, open **My E-Tickets** (or **My Bookings**) in your Passenger Dashboard.\n2. Each confirmed seat has a unique **Ticket ID** and cryptographic **QR Code**.\n3. Click **Download Ticket** to save the official PDF or **Print** it.\n4. At the terminal, show your mobile QR code (or PDF) to the ticket agent/conductor for instant scanning and boarding.",
+        "am": "**ኢ-ትኬትዎን ለማግኘት እና ለመጠቀም፦**\n1. ክፍያዎ ከተረጋገጠ በኋላ በዳሽቦርድዎ ውስጥ **My E-Tickets** ን ይክፈቱ።\n2. የተረጋገጠ የ**QR ኮድ** እና የትኬት ቁጥርዎን ያገኛሉ።\n3. **Download Ticket** ን በመጫን PDF ማውረድ ወይም ማተም ይችላሉ።\n4. ሲሳፈሩ የQR ኮዱን ለኮንዳክተሩ በማሳየት በቀላሉ ይሳፈሩ።",
+        "om": "**Akkaataa E-Tikkeettii Itti Argattan:**\n1. Erga kaffaltiin mirkanaa'ee booda **My E-Tickets** banaa.\n2. Lakkoofsa tikkeettii fi **QR Code** keessan ni argitu.\n3. PDF buufachuuf **Download Ticket** tuqaa.\n4. Guyyaa imalaa QR code kana kondaktaratti agarsiisuun seenaa."
+      }
+    },
+    {
+      "id": "cancellation_refund",
+      "category": "refunds",
+      "action": "my_refunds",
+      "title": "Cancellation & Refund Policy",
+      "keywords": ["cancel booking", "cancellation", "refund", "money back", "how to refund", "refund status", "refund policy", "ስረዛ", "ተመላሽ", "ገንዘብ መመለስ", "ትኬት ሰርዝ", "haquu", "deebii maallaqaa"],
+      "utterances": [
+        "how do i cancel my booking",
+        "how to request a refund",
+        "what is the cancellation and refund policy",
+        "when will i get my refund",
+        "can i cancel after departure",
+        "ትኬቴን እንዴት ልሰርዝ እና ገንዘብ ልጠይቅ",
+        "akkmittin tikkeettii haqee maallaqa deebifadha"
+      ],
+      "responses": {
+        "en": "**Cancellation & Refund Policy:**\n1. Go to **Cancellation & Refund** in your Passenger Dashboard.\n2. Select your booking and click **Cancel Booking**, then go to the **Request Refund** tab.\n3. **Deadline Rule:** Refund requests can **only be submitted up to the trip departure day**. Once the trip date has passed, refunds cannot be requested.\n4. **Approval & Payout:** The **Company Admin** reviews and approves the refund (based on company policy, typically 75%–85%), and **Company Staff** coordinates payout via your registered email (Telebirr, CBE Birr, or Bank).",
+        "am": "**የስረዛ እና የተመላሽ ገንዘብ መመሪያ፦**\n1. በተሳፋሪ ዳሽቦርድዎ **Cancellation & Refund** የሚለውን ይክፈቱ።\n2. ትኬትዎን መርጠው **Cancel Booking** ይበሉ፣ ከዚያ **Request Refund** ትር ላይ ጥያቄዎን ያስገቡ።\n3. **የጊዜ ገደብ፦** የተመላሽ ጥያቄ ማቅረብ የሚቻለው **እስከ ጉዞው መነሻ ቀን ድረስ ብቻ** ነው።\n4. **ማጽደቅ እና ክፍያ፦** የኩባንያው አስተዳዳሪ (Company Admin) ጥያቄውን ካጸደቀው በኋላ የኩባንያው ሰራተኛ በኢሜይልዎ በመገናኘት ገንዘቡን ይመልስልዎታል።",
+        "om": "**Seera Haquu fi Deebii Maallaqaa:**\n1. Daashboordii keessan keessaa **Cancellation & Refund** seenaa.\n2. Imala keessan filadhaa **Cancel Booking** tuqaa, achiis **Request Refund** gaafadhaa.\n3. **Daangaa Yeroo:** Gaaffiin deebii maallaqaa **hanga guyyaa ka'umsaatti qofa** dhiyaachuu danda'a.\n4. **Mirkaneessa:** Bulchaan dhaabbataa erga mirkaneessee booda, hojjetaan dhaabbatichaa karaa iimeelii keessanii isin qunnamee kaffaltii deebisa."
+      }
+    },
+    {
+      "id": "my_bookings_status",
+      "category": "account",
+      "action": "my_bookings",
+      "title": "Check My Bookings & Tickets",
+      "keywords": ["my booking", "my bookings", "my ticket", "my tickets", "my payment", "my refund", "check booking", "status of my", "ትኬቴ", "የኔ ትኬት", "ቦታ ማስያዝ", "tikkeettii koo", "qabannaa koo"],
+      "utterances": [
+        "show my bookings",
+        "check my ticket status",
+        "do i have any pending payment",
+        "what is my refund status",
+        "የኔን ትኬቶች አሳየኝ",
+        "የክፍያ ሁኔታዬ ምንድን ነው",
+        "haala tikkeettii koo naaf himi"
+      ],
+      "responses": {
+        "en": "Let me check your passenger account records.",
+        "am": "የእርስዎን የተጓዥ መለያ መረጃዎች እየፈተሽኩ ነው።",
+        "om": "Odeeffannoo herrega imalaa keetii siif ilaalaa jira."
+      }
+    },
+    {
+      "id": "operators_partners",
+      "category": "companies",
+      "action": "list_companies",
+      "title": "Registered Bus Operators & Partners",
+      "keywords": ["bus company", "bus companies", "operators", "partners", "which companies", "selam", "sky", "zemen", "abay", "habesha", "ኩባንያዎች", "አጋር", "ኦፕሬተሮች", "dhaabbilee", "kaampaaniiwwan"],
+      "utterances": [
+        "which bus companies operate on ethio trip",
+        "list partner bus operators",
+        "what buses do you have",
+        "የትኞቹ የአውቶቡስ ኩባንያዎች አሉ",
+        "dhaabbileen atoobisii kamfaatu jiru"
+      ],
+      "responses": {
+        "en": "Let me fetch the currently active registered bus operators on Ethio Trip.",
+        "am": "በኢትዮ ትሪፕ ላይ በንቃት የሚሰሩ የተመዘገቡ የአውቶቡስ ኩባንያዎችን እየፈተሽኩ ነው።",
+        "om": "Dhaabbilee atoobisii Ethio Trip irratti hojjetan siif fidaa jira."
+      }
+    },
+    {
+      "id": "discounts_roundtrip",
+      "category": "pricing",
+      "action": null,
+      "title": "Discounts & Round-Trip Savings",
+      "keywords": ["discount", "promo", "promo code", "coupon", "round trip discount", "offer", "holiday", "cheap", "ቅናሽ", "ፕሮሞ", "hir'ina", "gatii"],
+      "utterances": [
+        "do you have any discounts",
+        "how does round trip discount work",
+        "how to apply promo code",
+        "ቅናሽ አለ",
+        "hir'inni gatii jiraa"
+      ],
+      "responses": {
+        "en": "**Discounts & Offers on Ethio Trip:**\n• **10% Round-Trip Discount:** Booking a round-trip journey with the same bus operator automatically applies a **10% discount**.\n• **Holiday & Operator Promo Codes:** Active promotional discounts are displayed on the Home page and auto-applied (or entered manually) during seat checkout when your trip qualifies.",
+        "am": "**በኢትዮ ትሪፕ ላይ ያሉ ቅናሾች፦**\n• **የ10% ደርሶ መልስ ቅናሽ፦** በአንድ ኩባንያ ደርሶ መልስ ሲቆርጡ **10% ቅናሽ** በራስ-ሰር ይታሰብልዎታል።\n• **የበዓላት እና የኩባንያ ቅናሾች፦** የፕሮሞ ኮዶች በዋናው ገጽ ላይ ይታያሉ እና በክፍያ ወቅት መጠቀም ይችላሉ።",
+        "om": "**Hir'ina Gatii Ethio Trip:**\n• **Hir'ina Imala Deebii 10%:** Imala deebii dhaabbata tokko waliin yoo qabattan ofumaan **hir'ina 10%** argattu.\n• **Koodii Piroomoo:** Dhaabbileen ayyaanotaaf hir'ina addaa ni kennu."
+      }
+    },
+    {
+      "id": "account_registration_help",
+      "category": "account",
+      "action": null,
+      "title": "Account Registration, Phone, Password & Email OTP",
+      "keywords": ["register", "sign up", "create account", "otp", "verification", "email verify", "phone number", "password", "forgot password", "login", "መመዝገብ", "መግባት", "ይለፍ ቃል", "galmaa'uu", "jechadarbii"],
+      "utterances": [
+        "how do i register",
+        "password requirements",
+        "phone number format",
+        "did not receive verification code",
+        "forgot my password",
+        "እንዴት መመዝገብ እችላለሁ",
+        "akkamittin galmaa'a"
+      ],
+      "responses": {
+        "en": "**Account Registration & Security Requirements:**\n• **Phone Number:** Automatically formatted as an Ethiopian mobile number (**+251 9XXXXXXXX** or **+251 7XXXXXXXX**).\n• **Password Rules:** Must be at least **8 characters** and include **letters (uppercase & lowercase)**, a **number (0–9)**, and a **special symbol** (e.g. `@`, `#`, `!`, `$`).\n• **Email Verification:** After registering, enter the **6-digit OTP** sent to your email. If needed, use **Forgot Password** on the login page.",
+        "am": "**የመለያ ምዝገባ እና የደህንነት መስፈርቶች፦**\n• **ስልክ ቁጥር፦** ሁልጊዜ በኢትዮጵያ ቅርጸት (**+251 9XXXXXXXX** ወይም **+251 7XXXXXXXX**) ይመዘገባል።\n• **የይለፍ ቃል መስፈርት፦** ቢያንስ **8 ቁምፊዎች**፣ **ፊደላት**፣ **ቁጥር (0-9)** እና **ልዩ ምልክት** (ለምሳሌ `@`, `#`, `!`) መያዝ አለበት።\n• **የኢሜይል ማረጋገጫ፦** ከተመዘገቡ በኋላ ወደ ኢሜይልዎ የሚላከውን **ባለ 6 አሃዝ OTP** ያስገቡ።",
+        "om": "**Ulaagaa Galmee Herregaa:**\n• **Lakkoofsa Bilbilaa:** Haala bilbila Itoophiyaatiin (**+251 9XXXXXXXX** ykn **+251 7XXXXXXXX**) qindaa'a.\n• **Jecha Darbii:** Yoo xiqqaate **qubeewwan 8**, **qubee guddaa fi xiqqaa**, **lakkoofsa (0-9)** fi **mallattoo addaa** (`@`, `#`, `!`) qabaachuu qaba.\n• **Mirkaneessa Iimeelii:** Koodii dijiitii 6 gara iimeelii keessaniitti ergamu galchaa."
+      }
+    },
+    {
+      "id": "customer_support",
+      "category": "support",
+      "action": null,
+      "title": "Customer Support & Contact",
+      "keywords": ["support", "contact", "help center", "complaint", "issue", "problem", "baggage", "luggage", "lost", "ድጋፍ", "ያግኙን", "ችግር", "ሻንጣ", "deeggarsa", "rakkoo"],
+      "utterances": [
+        "how do i contact support",
+        "i have a problem with my trip",
+        "baggage allowance",
+        "report an issue",
+        "ድጋፍ እንዴት አገኛለሁ",
+        "deeggarsa akkamittin argadha"
+      ],
+      "responses": {
+        "en": "**Customer Support:**\n• For trip-specific issues, go to **Customer Support** in your Passenger Dashboard, select the bus company, and submit an inquiry — company staff reply directly in your thread.\n• You can also use the **Contact Us** page on the website for platform inquiries.\n• For boarding day luggage or terminal questions, arrive at the boarding terminal 30 minutes before departure.",
+        "am": "**የደንበኞች ድጋፍ፦**\n• ከጉዞዎ ጋር የተያያዘ ችግር ካለ በዳሽቦርድዎ **Customer Support** ገጽ በመግባት የአውቶቡስ ኩባንያውን መርጠው ጥያቄ መላክ ይችላሉ።\n• ለአጠቃላይ ጥያቄዎች **Contact Us** ገጽን ይጠቀሙ።",
+        "om": "**Deeggarsa Maamilaa:**\n• Rakkoo imalaaf daashboordii keessan keessaa **Customer Support** seenuun dhaabbata filadhaatii gaaffii ergaa.\n• Gaaffii waliigalaatiif fuula **Contact Us** fayyadamaa."
+      }
+    }
+  ]
+}

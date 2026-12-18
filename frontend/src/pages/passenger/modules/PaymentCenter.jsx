@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FaCreditCard, FaUniversity, FaCheckCircle, FaLock,
   FaShieldAlt, FaBus, FaArrowRight, FaClock, FaTicketAlt, FaReceipt,
@@ -60,7 +60,7 @@ const PAYMENT_METHODS = [
     buttonColor: '#2563eb',
     buttonClass: 'bg-blue-600 hover:bg-blue-700',
     icon: <CbeBirrIcon />,
-    description: 'Direct payment via Commercial Bank of Ethiopia (CBE) mobile banking.',
+    description: 'Direct payment via Commercial Bank of Ethiopia mobile banking.',
   },
   {
     id: 'chapa',
@@ -77,8 +77,28 @@ const PaymentCenter = ({ myBookings = [], onSelectBus, onPayBooking, onViewTicke
   const { t } = useTranslation();
   const [selectedMethod, setSelectedMethod] = useState(null);
   const [showBookFirstModal, setShowBookFirstModal] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const pendingBookings = myBookings.filter(isAwaitingPayment);
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const pendingBookings = myBookings.filter((bk) => {
+    if (!isAwaitingPayment(bk)) return false;
+    if (bk.receiptStatus === 'PENDING') return true;
+    if (bk.expiresAt && new Date(bk.expiresAt).getTime() <= nowMs) return false;
+    return true;
+  });
+
+  const formatRemaining = (expiresAt) => {
+    if (!expiresAt) return null;
+    const diff = Math.max(0, new Date(expiresAt).getTime() - nowMs);
+    const totalSec = Math.ceil(diff / 1000);
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
 
   const handleArrowClick = (method) => {
     if (pendingBookings.length > 0 && onPayBooking) {
@@ -159,6 +179,12 @@ const PaymentCenter = ({ myBookings = [], onSelectBus, onPayBooking, onViewTicke
                     <div className="text-xs text-slate-500 mt-0.5 font-mono">
                       Ref: {bk.ticketNumber}
                     </div>
+                    {!isReceiptPending && bk.expiresAt && (
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-white/80 dark:bg-slate-900/60 px-2 py-0.5 rounded-md border border-rose-200 dark:border-rose-800">
+                        <FaClock className="text-[10px]" />
+                        <span>Hold expires in {formatRemaining(bk.expiresAt)}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className={`flex justify-between items-center border-t border-dashed pt-2.5 ${isReceiptPending ? 'border-amber-200 dark:border-amber-900/40' : 'border-red-200 dark:border-red-900/40'}`}>
@@ -172,7 +198,7 @@ const PaymentCenter = ({ myBookings = [], onSelectBus, onPayBooking, onViewTicke
                         isReceiptPending ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'
                       }`}
                     >
-                      <FaCreditCard /> {isReceiptPending ? 'Re-upload / View' : `${t('pay now', 'Pay Now')} →`}
+                      <FaCreditCard /> {isReceiptPending ? 'View Receipt' : `${t('pay now', 'Pay Now')} →`}
                     </button>
                   </div>
                 </div>

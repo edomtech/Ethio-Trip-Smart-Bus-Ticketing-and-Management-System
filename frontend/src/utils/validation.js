@@ -1,11 +1,38 @@
 import { MESSAGES, PASSWORD_MIN_LENGTH } from '../constants/messages';
 
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-export const ETHIOPIAN_PHONE_PATTERN = /^(09|07)\d{8}$/;
-export const PHONE_FLEXIBLE_PATTERN = /^[0-9+\s-]{7,20}$/;
-export const NATIONAL_ID_PATTERN = /^[A-Za-z0-9]{4,20}$/;
+export const EMAIL_PATTERN = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+export const ETHIOPIAN_PHONE_PATTERN = /^(?:\+251[79]\d{8}|0[79]\d{8})$/;
+export const ETHIOPIAN_E164_PATTERN = /^\+251[79]\d{8}$/;
+export const PHONE_FLEXIBLE_PATTERN = /^\+?\d{7,15}$/;
+export const NATIONAL_ID_PATTERN = /^\d{4,20}$/;
 export const PLATE_PATTERN = /^[A-Za-z]{2,3}\s?-?\d{2,4}\s?[A-Za-z]{0,2}$/;
-export const NAME_PATTERN = /^[\p{L}][\p{L}\s'.-]{1,59}$/u;
+export const NAME_PATTERN = /^[\p{L}]+(?:\s+[\p{L}]+)+$/u;
+
+export const normalizeEthiopianLocalDigits = (raw) => {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('251')) {
+    digits = digits.slice(3);
+  }
+  if (digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  return digits.slice(0, 9);
+};
+
+export const toEthiopianE164 = (raw) => {
+  const local = normalizeEthiopianLocalDigits(raw);
+  return local ? `+251${local}` : '';
+};
+
+export const getPasswordChecks = (value) => {
+  const raw = String(value || '');
+  return {
+    minLength: raw.length >= PASSWORD_MIN_LENGTH,
+    hasUpperAndLower: /[A-Z]/.test(raw) && /[a-z]/.test(raw),
+    hasNumber: /\d/.test(raw),
+    hasSymbol: /[^A-Za-z0-9\s]/.test(raw),
+  };
+};
 
 const toMessage = (value, fallbackTitle) => {
   if (!value) return null;
@@ -23,10 +50,17 @@ export const validators = {
       : toMessage(msg, 'Required'),
 
   fullName: (value) => {
-    const trimmed = String(value || '').trim();
+    const trimmed = String(value || '').trim().replace(/\s+/g, ' ');
     if (!trimmed) return MESSAGES.registration.fullNameRequired;
-    if (!NAME_PATTERN.test(trimmed) || /\s{2,}/.test(trimmed)) {
+    if (!NAME_PATTERN.test(trimmed)) {
       return MESSAGES.registration.fullNameInvalid;
+    }
+    return null;
+  },
+
+  gender: (value) => {
+    if (value !== 'Male' && value !== 'Female') {
+      return MESSAGES.registration.genderRequired;
     }
     return null;
   },
@@ -34,7 +68,14 @@ export const validators = {
   email: (value) => {
     const trimmed = String(value || '').trim();
     if (!trimmed) return MESSAGES.registration.emailRequired;
-    if (!EMAIL_PATTERN.test(trimmed)) return MESSAGES.registration.emailInvalid;
+    if (trimmed.includes('..') || !EMAIL_PATTERN.test(trimmed)) return MESSAGES.registration.emailInvalid;
+    return null;
+  },
+
+  ethiopianPhone: (value, { required = true } = {}) => {
+    const e164 = toEthiopianE164(value);
+    if (!e164) return required ? MESSAGES.registration.phoneRequired : null;
+    if (!ETHIOPIAN_E164_PATTERN.test(e164)) return MESSAGES.registration.phoneInvalid;
     return null;
   },
 
@@ -57,7 +98,11 @@ export const validators = {
   password: (value) => {
     const raw = String(value || '');
     if (!raw) return MESSAGES.registration.passwordRequired;
-    if (raw.length < PASSWORD_MIN_LENGTH) return MESSAGES.registration.passwordTooShort;
+    const checks = getPasswordChecks(raw);
+    if (!checks.minLength) return MESSAGES.registration.passwordTooShort;
+    if (!checks.hasUpperAndLower || !checks.hasNumber || !checks.hasSymbol) {
+      return MESSAGES.registration.passwordWeak;
+    }
     return null;
   },
 

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FaBell, FaCheckCircle, FaInfoCircle, FaTimesCircle, FaTimes, FaCheckDouble, FaCalendarAlt } from 'react-icons/fa';
 import { notificationAPI } from '../utils/api';
+import { useTranslation } from '../i18n';
 
 const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -24,6 +26,13 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
 
   useEffect(() => {
     fetchNotifs();
+    const timer = setInterval(fetchNotifs, 30000);
+    const onRefresh = () => fetchNotifs();
+    window.addEventListener('ethiotrip:notifications-updated', onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('ethiotrip:notifications-updated', onRefresh);
+    };
   }, []);
 
   useEffect(() => {
@@ -86,7 +95,7 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
             if (!isOpen) fetchNotifs();
             setIsOpen(prev => !prev);
           }}
-          title="Notifications"
+          title={t('common.notifications', 'Notifications')}
           className={`relative w-9 h-9 rounded-xl border flex items-center justify-center text-base cursor-pointer transition-all ${
             isOpen
               ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-600 dark:text-emerald-400'
@@ -108,7 +117,7 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
             <div className="flex justify-between items-center px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50">
               <div className="flex items-center gap-2">
                 <FaBell className="text-emerald-500" />
-                <strong className="text-xs font-bold text-slate-900 dark:text-slate-100">Notifications</strong>
+                <strong className="text-xs font-bold text-slate-900 dark:text-slate-100">{t('common.notifications', 'Notifications')}</strong>
                 {unreadCount > 0 && (
                   <span className="bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">
                     {unreadCount}
@@ -122,13 +131,13 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
                     onClick={markAllRead}
                     className="bg-transparent border-0 text-emerald-600 dark:text-emerald-400 text-xs font-bold cursor-pointer flex items-center gap-1 hover:underline"
                   >
-                    <FaCheckDouble /> Mark all
+                    <FaCheckDouble /> {t('common.markAll', 'Mark all')}
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  title="Close"
+                  title={t('common.close', 'Close')}
                   className="bg-transparent border-0 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer text-sm p-0.5"
                 >
                   <FaTimes />
@@ -139,11 +148,11 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
             {}
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
-                <div className="text-center py-6 text-slate-400 text-xs">Loading notifications...</div>
+                <div className="text-center py-6 text-slate-400 text-xs">{t('common.loadingNotifications', 'Loading notifications...')}</div>
               ) : notifications.length === 0 ? (
                 <div className="text-center py-8 px-4 text-slate-400">
                   <FaBell className="text-2xl opacity-30 mx-auto mb-2" />
-                  <p className="text-xs font-semibold m-0">No notifications</p>
+                  <p className="text-xs font-semibold m-0">{t('common.noNotifications', 'No notifications')}</p>
                 </div>
               ) : (
                 notifications.map(n => {
@@ -189,7 +198,7 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
                   onClick={() => { setIsOpen(false); onViewAll(); }}
                   className="bg-transparent border-0 text-emerald-600 dark:text-emerald-400 text-xs font-bold cursor-pointer hover:underline"
                 >
-                  View all notifications →
+                  {t('all notifications', 'View all notifications')} →
                 </button>
               </div>
             )}
@@ -216,7 +225,7 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="text-sm font-black text-slate-900 dark:text-white m-0 leading-snug">
-                  {selectedNotif.title || 'Notification'}
+                  {selectedNotif.title || t('common.notification', 'Notification')}
                 </h3>
                 <div className="flex items-center gap-1.5 mt-1">
                   <FaCalendarAlt className="text-slate-400 text-[10px]" />
@@ -237,7 +246,7 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
             {}
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4">
               <p className="text-sm text-slate-700 dark:text-slate-300 m-0 leading-relaxed">
-                {selectedNotif.message || selectedNotif.title || 'No message content.'}
+                {selectedNotif.message || selectedNotif.title || t('common.noMessageContent', 'No message content.')}
               </p>
             </div>
 
@@ -251,10 +260,10 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
                     ? 'bg-red-100 text-red-800'
                     : 'bg-sky-100 text-sky-800'
                 }`}>
-                  {selectedNotif.type}
+                  {t(selectedNotif.type, selectedNotif.type)}
                 </span>
                 {(selectedNotif.read || selectedNotif.isRead) && (
-                  <span className="text-[10px] font-semibold text-slate-400">• Read</span>
+                  <span className="text-[10px] font-semibold text-slate-400">• {t('common.read', 'Read')}</span>
                 )}
               </div>
             )}
@@ -264,7 +273,7 @@ const NotificationPanel = ({ role = 'user', onViewAll = null }) => {
               onClick={() => setSelectedNotif(null)}
               className="mt-4 w-full py-2.5 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 text-white text-xs font-bold rounded-xl cursor-pointer transition"
             >
-              Close
+              {t('common.close', 'Close')}
             </button>
           </div>
         </div>

@@ -65,6 +65,9 @@ const assertPaymentAccess = (booking, user) => {
 
 
 const initializePayment = async (bookingId, authenticatedUser, req = null) => {
+  const { checkAndExpirePendingBookings } = require('./bookingService');
+  await checkAndExpirePendingBookings().catch(() => {});
+
   const booking = await Booking.findById(bookingId)
     .populate('companyId')
     .populate({ path: 'schedule', populate: ['route'] });
@@ -83,10 +86,30 @@ const initializePayment = async (bookingId, authenticatedUser, req = null) => {
     throw err;
   }
 
-  if (booking.expiresAt && new Date() > booking.expiresAt) {
-    const err = new Error('The booking payment hold window has expired. Please select your seats again.');
+  if (booking.expiresAt && new Date() >= booking.expiresAt) {
+    await checkAndExpirePendingBookings().catch(() => {});
+    const err = new Error('The booking payment hold window has expired and seats were released. Please select your seats again.');
     err.statusCode = 400;
     throw err;
+  }
+
+  const companyObjId = booking.companyId?._id || booking.companyId || booking.company;
+  if (!Number(booking.discountAmount) && !booking.discountCode && companyObjId) {
+    const { findEligibleCompanyDiscount } = require('./discountService');
+    const baseFare = Number(booking.baseFare || booking.totalPrice || 0);
+    const routeObjId = booking.schedule?.route?._id || booking.schedule?.route || null;
+    const matched = await findEligibleCompanyDiscount(companyObjId, {
+      amount: baseFare,
+      tripType: booking.tripType || 'oneway',
+      routeId: routeObjId,
+    });
+    if (matched && matched.discountAmount > 0) {
+      booking.baseFare = baseFare;
+      booking.discountAmount = matched.discountAmount;
+      booking.discountCode = matched.appliedDiscountCode;
+      booking.totalPrice = Math.max(0, baseFare - matched.discountAmount);
+      await booking.save();
+    }
   }
 
   const amount = Number(booking.totalPrice);
@@ -97,6 +120,11 @@ const initializePayment = async (bookingId, authenticatedUser, req = null) => {
   }
 
   const companyDoc = booking.companyId || await Company.findById(booking.company);
+  if (companyDoc?.paymentMethods?.chapa?.enabled === false && companyDoc?.payment?.enabled === false) {
+    const err = new Error(`Chapa online checkout is not enabled for ${companyDoc.companyName || 'this bus operator'}.`);
+    err.statusCode = 400;
+    throw err;
+  }
   const subaccountId = companyDoc?.payment?.subaccountId || companyDoc?.chapaSubaccountId || null;
   const splitType = companyDoc?.payment?.splitType || 'percentage';
   const splitValue = companyDoc?.payment?.splitValue !== undefined ? companyDoc.payment.splitValue : 90;
@@ -273,6 +301,16 @@ const verifyPayment = async (txRef, authenticatedUser) => {
       .populate('companyId')
       .populate({ path: 'schedule', populate: ['bus', 'route'] })
       .populate({ path: 'user', select: 'email name' });
+
+    if (updatedBooking?.user?._id || payment.user) {
+      await Notification.create({
+        user: updatedBooking?.user?._id || payment.user,
+        companyId: payment.companyId?._id || payment.companyId,
+        type: 'payment',
+        title: 'Payment Confirmed & E-Ticket Active',
+        message: `Your Chapa payment of ETB ${payment.amount} for booking ${updatedBooking?.ticketNumber || ''} was verified. Your QR E-Ticket is ready!`,
+      }).catch(() => {});
+    }
 
     if (authenticatedUser) {
       await AuditLog.create({

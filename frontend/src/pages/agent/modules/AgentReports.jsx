@@ -108,10 +108,10 @@ const AgentReports = ({ company, user }) => {
     const summaryRows = [
       ['Total Tickets Processed', `${metrics.total} tickets`],
       ['Total Sales Volume', `ETB ${metrics.totalRevenue.toLocaleString()}`],
-      ['Verified / Boarded Tickets', `${metrics.verifiedCount} passengers`],
+      ['Verified Tickets', `${metrics.verifiedCount} passengers`],
       ['Cancelled Reservations', `${metrics.cancelledCount}`],
       ['Cash Payments', `${metrics.cashCount}`],
-      ['Digital Payments (Telebirr & CBE)', `${metrics.telebirrCount + metrics.cbeCount}`]
+      ['Digital Payments', `${metrics.telebirrCount + metrics.cbeCount}`]
     ];
 
     summaryRows.forEach(([k, v], idx) => {
@@ -126,7 +126,7 @@ const AgentReports = ({ company, user }) => {
 
     doc.setFontSize(11);
     doc.setFont('helvetica', 'bold');
-    doc.text('Recent Ticket Breakdown (First 15 items)', 20, 128);
+    doc.text('Recent Ticket Breakdown', 20, 128);
 
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
@@ -152,7 +152,7 @@ const AgentReports = ({ company, user }) => {
   };
 
   const handleExportCSV = () => {
-    const headers = ['Ticket Number', 'Passenger Name', 'Phone', 'From', 'To', 'Date', 'Seats', 'Fare (ETB)', 'Payment Method', 'Payment Status', 'Ticket Status'];
+    const headers = ['Ticket Number', 'Passenger Name', 'Phone', 'From', 'To', 'Date', 'Seats', 'Fare ETB', 'Payment Method', 'Payment Status', 'Ticket Status'];
     const rows = filteredBookings.map(b => {
       const seatsArr = b.selectedSeats || b.seats || b.outboundLeg?.seats || [];
       const seatsStr = Array.isArray(seatsArr) ? seatsArr.join(';') : String(seatsArr);
@@ -233,7 +233,7 @@ const AgentReports = ({ company, user }) => {
                 key={idx}
                 className="text-[0.74rem] font-extrabold bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-md border border-indigo-200"
               >
-                #{s}
+                {s}
               </span>
             ))}
           </div>
@@ -241,7 +241,7 @@ const AgentReports = ({ company, user }) => {
       },
     },
     {
-      header: t('ticket.fareStatus', 'Fare (ETB)'),
+      header: t('ticket.fareStatus', 'Fare'),
       render: (b) => (
         <div>
           <span className="font-extrabold text-slate-900">
@@ -306,9 +306,6 @@ const AgentReports = ({ company, user }) => {
           <h2 className="m-0 text-[1.4rem] font-extrabold text-slate-900 flex items-center gap-2">
             <FaChartLine className="text-emerald-600" /> {t('agent.ticketingReportsTitle', 'Ticketing & Operational Reports')}
           </h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-slate-500">
-            {t('agent.ticketingReportsSub', 'Detailed breakdown of counter bookings, payment channels, passenger volumes, and verification audit logs.')}
-          </p>
         </div>
         <div className="flex gap-2.5">
           <button
@@ -375,7 +372,7 @@ const AgentReports = ({ company, user }) => {
 
         <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
           <div className="flex justify-between items-center">
-            <span className="text-[0.78rem] font-bold text-slate-500 uppercase">{t('booking.cancelled', 'CANCELLED / VOID')}</span>
+            <span className="text-[0.78rem] font-bold text-slate-500 uppercase">{t('booking.cancelled', 'CANCELLED')}</span>
             <div className="w-8.5 h-8.5 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
               <FaUndoAlt />
             </div>
@@ -440,7 +437,7 @@ const AgentReports = ({ company, user }) => {
             <option value="ALL">{t('common.allStatuses', 'All Statuses')}</option>
             <option value="confirmed">{t('booking.confirmed', 'Confirmed')}</option>
             <option value="cancelled">{t('booking.cancelled', 'Cancelled')}</option>
-            <option value="boarded">{t('booking.boarded', 'Boarded / Used')}</option>
+            <option value="boarded">{t('booking.boarded', 'Boarded')}</option>
           </select>
         </div>
       </div>

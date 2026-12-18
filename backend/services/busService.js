@@ -1,9 +1,8 @@
 const Bus = require('../models/Bus');
-const Company = require('../models/Company');
 const AuditLog = require('../models/AuditLog');
+const { isSuperAdmin: isSuper, toIdString } = require('./tenantScope');
 
-const isSuper = (user) => user && user.role === 'super_admin';
-const getCompId = (user) => user?.companyId?._id ? user.companyId._id.toString() : user?.companyId ? user.companyId.toString() : null;
+const getCompId = (user) => toIdString(user?.companyId);
 
 const getBuses = async (user, queryParams = {}) => {
   const query = {};
@@ -73,8 +72,16 @@ const createBus = async (busData, user) => {
     }
   }
 
+  let busImage = busData.image ? String(busData.image).trim() : '';
+  if (!busImage) {
+    const Company = require('../models/Company');
+    const comp = await Company.findById(targetCompanyId).select('busImage logo').lean();
+    if (comp?.busImage) busImage = comp.busImage;
+  }
+
   const bus = await Bus.create({
     ...busData,
+    image: busImage,
     plateNumber: cleanPlate,
     companyId: targetCompanyId,
   });
@@ -150,7 +157,12 @@ const deleteBus = async (busId, user) => {
 };
 
 const getPublicBuses = async () => {
-  return Bus.find({ status: 'active' }).populate('companyId', 'companyName logo description rating').sort('-createdAt');
+  const Company = require('../models/Company');
+  const activeCompanies = await Company.find({ status: 'active' }).select('_id');
+  const activeIds = activeCompanies.map((c) => c._id);
+  return Bus.find({ status: 'active', companyId: { $in: activeIds } })
+    .populate('companyId', 'companyName logo busImage description rating status')
+    .sort('-createdAt');
 };
 
 module.exports = {

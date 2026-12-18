@@ -2,13 +2,14 @@ const Schedule = require('../models/Schedule');
 const Bus = require('../models/Bus');
 const Route = require('../models/Route');
 const Company = require('../models/Company');
-const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
+const { isSuperAdmin: isSuper, toIdString } = require('./tenantScope');
 
-const isSuper = (user) => user && user.role === 'super_admin';
-const getCompId = (user) => user?.companyId?._id ? user.companyId._id.toString() : user?.companyId ? user.companyId.toString() : null;
+const getCompId = (user) => toIdString(user?.companyId);
 
 const getSchedules = async (user, queryParams = {}) => {
+  const { checkAndExpirePendingBookingsThrottled } = require('./bookingService');
+  await checkAndExpirePendingBookingsThrottled().catch(() => {});
   const query = {};
   if (user && !isSuper(user) && user.role !== 'passenger') {
     const userCompanyId = getCompId(user);
@@ -90,6 +91,8 @@ const getMyAssignedSchedules = async (userOrId) => {
 };
 
 const searchSchedules = async (queryParams) => {
+  const { checkAndExpirePendingBookingsThrottled } = require('./bookingService');
+  await checkAndExpirePendingBookingsThrottled().catch(() => {});
   const { from, to, date, companyId, busType, minPrice, maxPrice, sortBy } = queryParams;
 
   const todayStr = new Date().toISOString().split('T')[0];
@@ -133,7 +136,7 @@ const searchSchedules = async (queryParams) => {
 
   if (busType) {
     schedules = schedules.filter(
-      (s) => s.bus && s.bus.busType && s.bus.busType.toLowerCase() === busType.toLowerCase()
+      (s) => s.bus && (s.bus.type || s.bus.busType) && (s.bus.type || s.bus.busType).toLowerCase() === busType.toLowerCase()
     );
   }
 
@@ -146,10 +149,12 @@ const searchSchedules = async (queryParams) => {
 };
 
 const getScheduleById = async (scheduleId, user = null) => {
+  const { checkAndExpirePendingBookingsThrottled } = require('./bookingService');
+  await checkAndExpirePendingBookingsThrottled().catch(() => {});
   const schedule = await Schedule.findById(scheduleId)
     .populate('bus')
     .populate('route')
-    .populate('companyId', 'companyName logo rating cancellationPolicy phone email')
+    .populate('companyId', 'companyName logo rating cancellationPolicy phone email paymentMethods payment')
     .populate('assignedConductor', 'name email phone');
 
   if (!schedule) {
@@ -200,6 +205,8 @@ const createSchedule = async (scheduleData, user) => {
     date,
     departureTime,
     arrivalTime,
+    boardingTerminal,
+    pickupStation,
     price,
     assignedConductor,
   } = scheduleData;
@@ -243,6 +250,8 @@ const createSchedule = async (scheduleData, user) => {
     tripId = `TRP-${ts}-${randHex}`;
   }
 
+  const resolvedBoardingTerminal = String(boardingTerminal || pickupStation || '').trim();
+
   const schedule = await Schedule.create({
     tripId,
     companyId,
@@ -251,6 +260,7 @@ const createSchedule = async (scheduleData, user) => {
     date,
     departureTime,
     arrivalTime,
+    boardingTerminal: resolvedBoardingTerminal,
     price: Number(price),
     availableSeats: bus.capacity || 45,
     bookedSeats: [],
@@ -291,8 +301,15 @@ const updateSchedule = async (scheduleId, updateData, user) => {
 
   if (updateData.busId && !updateData.bus) updateData.bus = updateData.busId;
   if (updateData.routeId && !updateData.route) updateData.route = updateData.routeId;
+  if (updateData.pickupStation !== undefined && updateData.boardingTerminal === undefined) {
+    updateData.boardingTerminal = updateData.pickupStation;
+  }
+  if (updateData.boardingTerminal !== undefined) {
+    updateData.boardingTerminal = String(updateData.boardingTerminal || '').trim();
+  }
   delete updateData.busId;
   delete updateData.routeId;
+  delete updateData.pickupStation;
   delete updateData.tripId;
 
   const changingTripShape =

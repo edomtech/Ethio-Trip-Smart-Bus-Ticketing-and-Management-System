@@ -85,14 +85,11 @@ const ReviewsRatings = () => {
 
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm max-w-[750px] mx-auto">
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4 mb-5">
+      <div className="flex items-center justify-between mb-5">
         <div>
           <h3 className="m-0 text-[1.2rem] font-extrabold text-slate-900 dark:text-white">
             {t('reviews.title', 'Rate & Review Bus Operators')}
           </h3>
-          <p className="m-0 mt-1 text-slate-500 dark:text-slate-400 text-[0.85rem]">
-            {t('reviews.subtitle', 'Share authentic feedback on bus comfort, driver punctuality, and service quality')}
-          </p>
         </div>
       </div>
 
@@ -109,7 +106,7 @@ const ReviewsRatings = () => {
             >
               {companies.map((c) => (
                 <option key={c._id} value={c._id}>
-                  {c.companyName} ({c.rating ? `★ ${c.rating}` : t('new', 'New')})
+                  {c.companyName} · {c.rating ? `★ ${c.rating}` : t('new', 'New')}
                 </option>
               ))}
             </select>
@@ -117,7 +114,7 @@ const ReviewsRatings = () => {
 
           <div className="flex flex-col gap-1.5">
             <label className="block text-[0.82rem] font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              {t('reviews.yourRating', 'Your Rating (1 to 5 Stars)')}
+              {t('reviews.yourRating', 'Your Rating')}
             </label>
             <select
               value={rating}
@@ -139,7 +136,7 @@ const ReviewsRatings = () => {
           </label>
           <textarea
             rows="3"
-            placeholder={t('reviews.reviewPlaceholder', 'Share your experience (punctuality, seat comfort, cleanliness, staff courtesy)...')}
+            placeholder={t('reviews.reviewPlaceholder', 'Share your experience...')}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             className="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-[0.88rem] font-inherit outline-none transition focus:border-emerald-500"

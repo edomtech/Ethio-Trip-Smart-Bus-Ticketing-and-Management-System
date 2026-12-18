@@ -71,7 +71,10 @@ const getScheduleDepartureDate = (schedule) => {
   const rawTime = schedule.departureTime;
   if (!rawDate) return null;
 
-  const d = new Date(rawDate);
+  const isoMatch = String(rawDate).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const d = isoMatch
+    ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
+    : new Date(rawDate);
   if (isNaN(d.getTime())) return null;
 
   if (rawTime && typeof rawTime === 'string') {
@@ -88,76 +91,163 @@ const getScheduleDepartureDate = (schedule) => {
   return d;
 };
 
+const STANDARD_HOLD_MINUTES = parseInt(process.env.SEAT_HOLD_MINUTES || '15', 10);
+const NEAR_DEPARTURE_CUTOFF_MINUTES = 10;
+const NEAR_DEPARTURE_HOLD_MINUTES = 1;
+
+const computeBookingHoldExpiry = (departureDate, now = new Date()) => {
+  const standardMs = STANDARD_HOLD_MINUTES * 60 * 1000;
+  const cutoffMs = NEAR_DEPARTURE_CUTOFF_MINUTES * 60 * 1000;
+  const immediateMs = NEAR_DEPARTURE_HOLD_MINUTES * 60 * 1000;
+
+  if (!departureDate || isNaN(departureDate.getTime())) {
+    return {
+      expired: false,
+      isNearDeparture: false,
+      holdMinutes: STANDARD_HOLD_MINUTES,
+      expiresAt: new Date(now.getTime() + standardMs),
+    };
+  }
+
+  const msToDeparture = departureDate.getTime() - now.getTime();
+  if (msToDeparture <= 0) {
+    return {
+      expired: true,
+      isNearDeparture: true,
+      holdMinutes: 0,
+      expiresAt: now,
+    };
+  }
+
+  // Within 10 minutes before departure: standard 15-min hold no longer applies;
+  // unpaid bookings automatically cancel in 1 minute.
+  if (msToDeparture <= cutoffMs) {
+    const expiresAt = new Date(Math.min(departureDate.getTime(), now.getTime() + immediateMs));
+    return {
+      expired: false,
+      isNearDeparture: true,
+      holdMinutes: NEAR_DEPARTURE_HOLD_MINUTES,
+      expiresAt,
+    };
+  }
+
+  // Before the 10-minute cutoff: 15-min hold, capped at 1 minute past the 10-min cutoff
+  const cutoffPlusOneMs = departureDate.getTime() - cutoffMs + immediateMs;
+  const expiresAt = new Date(Math.min(now.getTime() + standardMs, cutoffPlusOneMs));
+  const actualHoldMinutes = Math.max(1, Math.round((expiresAt.getTime() - now.getTime()) / 60000));
+
+  return {
+    expired: false,
+    isNearDeparture: false,
+    holdMinutes: actualHoldMinutes,
+    expiresAt,
+  };
+};
+
+let lastCleanerRunAt = 0;
+let cleanerRunningPromise = null;
+
 const checkAndExpirePendingBookings = async () => {
-  try {
-    if (mongoose.connection.readyState !== 1) return;
-    const now = new Date();
-    const expiredBookings = await Booking.find({
-      status: BOOKING_STATUS.PENDING_PAYMENT,
-      expiresAt: { $lt: now },
-    }).populate('schedule returnLeg.schedule').limit(500);
+  if (cleanerRunningPromise) return cleanerRunningPromise;
+  cleanerRunningPromise = (async () => {
+    try {
+      if (mongoose.connection.readyState !== 1) return;
+      lastCleanerRunAt = Date.now();
+      const now = new Date();
 
-    const otherPending = await Booking.find({
-      status: BOOKING_STATUS.PENDING_PAYMENT,
-      expiresAt: { $gte: now },
-    }).populate('schedule returnLeg.schedule').limit(500);
+      const pendingBookings = await Booking.find({
+        status: BOOKING_STATUS.PENDING_PAYMENT,
+        receiptStatus: { $ne: 'PENDING' },
+      })
+        .populate('schedule returnLeg.schedule')
+        .limit(500);
 
-    const toExpire = [...expiredBookings];
-    for (const b of otherPending) {
-      const dep = getScheduleDepartureDate(b.schedule);
-      if (dep && dep <= now) {
-        toExpire.push(b);
+      const toExpire = [];
+      for (const b of pendingBookings) {
+        const dep = getScheduleDepartureDate(b.schedule);
+        const isPastExpiry = b.expiresAt && new Date(b.expiresAt) <= now;
+        const isPastDeparture = dep && dep <= now;
+        // Safety check for any booking inside final 9 min (1 min past the 10-min cutoff)
+        const isPastNearDepGrace =
+          dep &&
+          dep.getTime() - now.getTime() <= (NEAR_DEPARTURE_CUTOFF_MINUTES - NEAR_DEPARTURE_HOLD_MINUTES) * 60 * 1000 &&
+          (!b.expiresAt || new Date(b.expiresAt).getTime() > dep.getTime() - (NEAR_DEPARTURE_CUTOFF_MINUTES - NEAR_DEPARTURE_HOLD_MINUTES) * 60 * 1000);
+
+        if (isPastExpiry || isPastDeparture || isPastNearDepGrace) {
+          const isNearDep = Boolean(
+            dep && dep.getTime() - now.getTime() <= NEAR_DEPARTURE_CUTOFF_MINUTES * 60 * 1000
+          );
+          toExpire.push({ booking: b, isNearDep });
+        }
       }
-    }
 
-    for (const booking of toExpire) {
-      const claimed = await Booking.findOneAndUpdate(
-        { _id: booking._id, status: BOOKING_STATUS.PENDING_PAYMENT },
-        {
-          $set: {
-            status: BOOKING_STATUS.CANCELLED,
-            paymentStatus: PAYMENT_STATUS.CANCELLED,
-            cancellationReason: 'PAYMENT_TIMEOUT_AUTO_CANCELLED',
-            cancelledAt: now,
+      const Payment = require('../models/Payment');
+
+      for (const { booking, isNearDep } of toExpire) {
+        const reasonCode = isNearDep
+          ? 'NEAR_DEPARTURE_1MIN_AUTO_CANCELLED'
+          : 'PAYMENT_TIMEOUT_AUTO_CANCELLED';
+
+        const claimed = await Booking.findOneAndUpdate(
+          { _id: booking._id, status: BOOKING_STATUS.PENDING_PAYMENT },
+          {
+            $set: {
+              status: BOOKING_STATUS.CANCELLED,
+              paymentStatus: PAYMENT_STATUS.CANCELLED,
+              cancellationReason: reasonCode,
+              cancelledAt: now,
+            },
           },
-        },
-        { new: true }
-      );
+          { new: true }
+        );
 
-      if (!claimed) continue;
+        if (!claimed) continue;
 
-      if (booking.schedule && booking.selectedSeats?.length) {
-        await Schedule.findByIdAndUpdate(booking.schedule?._id || booking.schedule, {
-          $pull: { bookedSeats: { $in: booking.selectedSeats.map(String) } },
-          $inc: { availableSeats: booking.selectedSeats.length },
-        });
+        if (booking.schedule && booking.selectedSeats?.length) {
+          await atomicallyReleaseSeats(booking.schedule?._id || booking.schedule, booking.selectedSeats);
+        }
+
+        if (booking.returnLeg?.schedule && booking.returnLeg?.seats?.length) {
+          await atomicallyReleaseSeats(booking.returnLeg.schedule?._id || booking.returnLeg.schedule, booking.returnLeg.seats);
+        }
+
+        await Ticket.updateMany({ booking: booking._id }, { status: TICKET_STATUS.CANCELLED });
+        await Payment.updateMany(
+          { booking: booking._id, status: PAYMENT_STATUS.PENDING },
+          { status: PAYMENT_STATUS.CANCELLED }
+        ).catch(() => {});
+
+        if (booking.user) {
+          const notifMessage = isNearDep
+            ? `Your unpaid booking ${booking.ticketNumber} was automatically cancelled after 1 minute because departure is less than 10 minutes away. Your reserved seat(s) have been released.`
+            : `Your booking ${booking.ticketNumber} was automatically cancelled because payment was not completed within the 15-minute hold window. Your reserved seat(s) have been released.`;
+
+          await Notification.create({
+            user: booking.user,
+            companyId: booking.companyId,
+            type: 'cancellation',
+            title: 'Booking Auto-Cancelled (Unpaid Hold Expired)',
+            message: notifMessage,
+          }).catch(() => {});
+        }
       }
-
-      if (booking.returnLeg?.schedule && booking.returnLeg?.seats?.length) {
-        await Schedule.findByIdAndUpdate(booking.returnLeg.schedule?._id || booking.returnLeg.schedule, {
-          $pull: { bookedSeats: { $in: booking.returnLeg.seats.map(String) } },
-          $inc: { availableSeats: booking.returnLeg.seats.length },
-        });
-      }
-
-      await Ticket.updateMany({ booking: booking._id }, { status: TICKET_STATUS.CANCELLED });
-
-      if (booking.user) {
-        await Notification.create({
-          user: booking.user,
-          companyId: booking.companyId,
-          type: 'booking',
-          title: 'Booking Auto-Cancelled (Unpaid Reservation)',
-          message: `Your booking ${booking.ticketNumber} was automatically cancelled because payment was not completed within the 15-minute hold window or before departure time. Your reserved seat(s) have been released.`,
-        }).catch(() => {});
-      }
+    } catch (err) {
+      console.error('[BookingService] Error checking expired bookings:', err.message);
+    } finally {
+      cleanerRunningPromise = null;
     }
-  } catch (err) {
-    console.error('[BookingService] Error checking expired bookings:', err.message);
+  })();
+
+  return cleanerRunningPromise;
+};
+
+const checkAndExpirePendingBookingsThrottled = async () => {
+  if (Date.now() - lastCleanerRunAt > 5000) {
+    await checkAndExpirePendingBookings();
   }
 };
 
-const cleanerInterval = setInterval(checkAndExpirePendingBookings, 60 * 1000);
+const cleanerInterval = setInterval(checkAndExpirePendingBookings, 15 * 1000);
 if (cleanerInterval.unref) cleanerInterval.unref();
 
 
@@ -215,9 +305,16 @@ const atomicallyReserveSeats = async (scheduleId, seatsToReserve) => {
 
 const atomicallyReleaseSeats = async (scheduleId, seatsToRelease) => {
   const seatsStr = seatsToRelease.map(String);
+  const schedule = await Schedule.findById(scheduleId).populate('bus');
+  if (!schedule) return;
+  const remainingBooked = (schedule.bookedSeats || []).filter((s) => !seatsStr.includes(String(s)));
+  const maxSeats = schedule.bus?.capacity || schedule.totalSeats || 45;
+  const nextAvailable = Math.min(maxSeats, Math.max(0, maxSeats - remainingBooked.length));
   await Schedule.findByIdAndUpdate(scheduleId, {
-    $pull: { bookedSeats: { $in: seatsStr } },
-    $inc: { availableSeats: seatsStr.length },
+    $set: {
+      bookedSeats: remainingBooked,
+      availableSeats: nextAvailable,
+    },
   });
 };
 
@@ -280,27 +377,18 @@ const createBooking = async (bookingData, authenticatedUser) => {
   const returnFare = isRound ? returnSchedule.price * returnSeats.length : 0;
   const baseFare = outboundFare + returnFare;
 
-  let discountAmount = 0;
-  let appliedDiscountCode = '';
+  const { findEligibleCompanyDiscount } = require('./discountService');
+  const outboundRouteId = String(outboundSchedule.route?._id || outboundSchedule.route || '');
+  const cleanCode = discountCode && discountCode !== 'ROUNDTRIP10' ? discountCode : null;
+  const matchedDiscount = await findEligibleCompanyDiscount(companyId, {
+    amount: baseFare,
+    tripType: isRound ? 'round' : 'oneway',
+    routeId: outboundRouteId,
+    code: cleanCode,
+  });
 
-  if (discountCode) {
-    const discountObj = await Discount.findOne({
-      companyId,
-      code: discountCode.toUpperCase().trim(),
-      isActive: true,
-      startDate: { $lte: new Date() },
-      endDate: { $gte: new Date() },
-    });
-
-    if (discountObj && baseFare >= (discountObj.minAmount || 0)) {
-      if (discountObj.discountType === 'percentage') {
-        discountAmount = Math.round((baseFare * discountObj.discountValue) / 100);
-      } else {
-        discountAmount = Math.min(discountObj.discountValue, baseFare);
-      }
-      appliedDiscountCode = discountObj.code;
-    }
-  }
+  let discountAmount = matchedDiscount ? matchedDiscount.discountAmount : 0;
+  let appliedDiscountCode = matchedDiscount ? matchedDiscount.appliedDiscountCode : '';
 
   if (isRound && discountAmount === 0) {
     discountAmount = Math.round(baseFare * 0.1);
@@ -309,15 +397,26 @@ const createBooking = async (bookingData, authenticatedUser) => {
 
   const totalPrice = Math.max(0, baseFare - discountAmount);
 
-  const holdMinutes = parseInt(process.env.SEAT_HOLD_MINUTES || '15', 10);
-  let expiresAt = new Date(Date.now() + holdMinutes * 60 * 1000);
-
   const outboundDeparture = getScheduleDepartureDate(outboundSchedule);
-  if (outboundDeparture && !isNaN(outboundDeparture.getTime())) {
-    if (outboundDeparture < expiresAt) {
-      expiresAt = outboundDeparture;
-    }
+  const isPaidDirectly =
+    bookingData.paymentStatus === 'PAID' ||
+    authenticatedUser.role === 'company_staff' ||
+    authenticatedUser.role === 'company_admin' ||
+    bookingData.bookingChannel === 'counter' ||
+    bookingData.bookingChannel === 'walk_in';
+
+  const now = new Date();
+  const holdInfo = computeBookingHoldExpiry(outboundDeparture, now);
+  if (!isPaidDirectly && holdInfo.expired) {
+    await atomicallyReleaseSeats(primaryScheduleId, primarySeats);
+    if (isRound) await atomicallyReleaseSeats(returnScheduleId, returnSeats);
+    const err = new Error('This trip has already departed and is no longer open for online booking.');
+    err.statusCode = 400;
+    throw err;
   }
+
+  const holdMinutes = holdInfo.holdMinutes;
+  const expiresAt = isPaidDirectly ? null : holdInfo.expiresAt;
 
   const passengerData = {
     name: (passengerDetails?.name || passengerDetails?.fullName || authenticatedUser.name || 'Passenger').trim(),
@@ -330,13 +429,6 @@ const createBooking = async (bookingData, authenticatedUser) => {
   const ts = Date.now().toString().slice(-6);
   const rand = Math.floor(1000 + Math.random() * 9000);
   const ticketNumber = `ETH-${ts}-${rand}`;
-
-  const isPaidDirectly =
-    bookingData.paymentStatus === 'PAID' ||
-    authenticatedUser.role === 'company_staff' ||
-    authenticatedUser.role === 'company_admin' ||
-    bookingData.bookingChannel === 'counter' ||
-    bookingData.bookingChannel === 'walk_in';
 
   const initialBookingStatus = isPaidDirectly ? BOOKING_STATUS.CONFIRMED : BOOKING_STATUS.PENDING_PAYMENT;
   const initialPaymentStatus = isPaidDirectly ? PAYMENT_STATUS.PAID : PAYMENT_STATUS.PENDING;
@@ -419,7 +511,7 @@ const createBooking = async (bookingData, authenticatedUser) => {
   }
 
   const populated = await Booking.findById(booking._id)
-    .populate('companyId', 'companyName logo cancellationPolicy phone email')
+    .populate('companyId', 'companyName logo cancellationPolicy phone email paymentMethods payment')
     .populate({ path: 'schedule', populate: ['bus', 'route'] })
     .populate({ path: 'outboundLeg.schedule', populate: ['bus', 'route'] })
     .populate({ path: 'returnLeg.schedule', populate: ['bus', 'route'] });
@@ -434,12 +526,13 @@ const createBooking = async (bookingData, authenticatedUser) => {
     });
   }
 
-  return { booking: populated, expiresAt, holdMinutes };
+  return { booking: populated, expiresAt, holdMinutes, isNearDeparture: holdInfo.isNearDeparture };
 };
 
 const getBookingById = async (bookingId, user) => {
+  await checkAndExpirePendingBookingsThrottled();
   const booking = await Booking.findById(bookingId)
-    .populate('companyId', 'companyName logo cancellationPolicy phone email')
+    .populate('companyId', 'companyName logo cancellationPolicy phone email paymentMethods payment')
     .populate({ path: 'schedule', populate: ['bus', 'route'] })
     .populate({ path: 'outboundLeg.schedule', populate: ['bus', 'route'] })
     .populate({ path: 'returnLeg.schedule', populate: ['bus', 'route'] });
@@ -493,8 +586,9 @@ const cancelBooking = async (bookingId, user, reason) => {
 };
 
 const getUserBookings = async (userId) => {
+  await checkAndExpirePendingBookingsThrottled();
   return Booking.find({ user: userId })
-    .populate('companyId', 'companyName logo phone email')
+    .populate('companyId', 'companyName logo phone email paymentMethods payment')
     .populate({ path: 'schedule', populate: ['bus', 'route'] })
     .populate({ path: 'outboundLeg.schedule', populate: ['bus', 'route'] })
     .populate({ path: 'returnLeg.schedule', populate: ['bus', 'route'] })
@@ -502,6 +596,7 @@ const getUserBookings = async (userId) => {
 };
 
 const getCompanyBookings = async (companyId, queryParams = {}) => {
+  await checkAndExpirePendingBookingsThrottled();
   const filter = { companyId };
   if (queryParams.status) filter.status = queryParams.status;
   if (queryParams.paymentStatus) filter.paymentStatus = queryParams.paymentStatus;
@@ -513,6 +608,7 @@ const getCompanyBookings = async (companyId, queryParams = {}) => {
 };
 
 const getAllBookingsSuperAdmin = async (queryParams = {}) => {
+  await checkAndExpirePendingBookingsThrottled();
   const filter = {};
   if (queryParams.companyId) filter.companyId = queryParams.companyId;
   if (queryParams.status) filter.status = queryParams.status;
@@ -527,6 +623,9 @@ const getAllBookingsSuperAdmin = async (queryParams = {}) => {
 
 module.exports = {
   checkAndExpirePendingBookings,
+  checkAndExpirePendingBookingsThrottled,
+  computeBookingHoldExpiry,
+  getScheduleDepartureDate,
   atomicallyReserveSeats,
   atomicallyReleaseSeats,
   createBooking,

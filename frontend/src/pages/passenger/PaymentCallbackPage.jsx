@@ -3,14 +3,17 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { FaCheckCircle, FaTimesCircle, FaSpinner, FaTicketAlt, FaArrowLeft, FaQrcode } from 'react-icons/fa';
 import { paymentAPI } from '../../utils/api';
 import TicketModal from '../../components/TicketModal';
+import { useTranslation } from '../../i18n';
+import LanguageSelector from '../../components/LanguageSelector';
 
 const PaymentCallbackPage = () => {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState(false);
-  const [message, setMessage] = useState('Verifying your payment with Chapa...');
+  const [message, setMessage] = useState('');
   const [details, setDetails] = useState(null);
   const [showTicketModal, setShowTicketModal] = useState(false);
 
@@ -82,35 +85,38 @@ const PaymentCallbackPage = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center p-5 font-sans">
       <div className="bg-white w-full max-w-[520px] rounded-3xl py-9 px-7 text-center shadow-2xl">
+        <div className="flex justify-end mb-2">
+          <LanguageSelector />
+        </div>
         {loading ? (
           <div>
             <div className="text-5xl text-[#078930] animate-spin inline-block mb-4">
               <FaSpinner />
             </div>
-            <h2 className="text-[1.4rem] text-slate-900 font-extrabold">Verifying Payment</h2>
-            <p className="text-slate-500 text-[0.95rem] mt-2">Please wait while we confirm your payment with Chapa...</p>
+            <h2 className="text-[1.4rem] text-slate-900 font-extrabold">{t('payment.verifyingPaymentTitle', 'Verifying Payment')}</h2>
+            <p className="text-slate-500 text-[0.95rem] mt-2">{t('payment.waitConfirmChapa', 'Please wait while we confirm your payment with Chapa...')}</p>
           </div>
         ) : success ? (
           <div>
             <div className="w-20 h-20 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-4xl mx-auto mb-5">
               <FaCheckCircle />
             </div>
-            <h2 className="text-[1.6rem] text-slate-900 font-extrabold">Payment Successful!</h2>
-            <p className="text-slate-600 text-[0.95rem] mt-2">{message}</p>
+            <h2 className="text-[1.6rem] text-slate-900 font-extrabold">{t('payment.paymentSuccessful', 'Payment Successful!')}</h2>
+            <p className="text-slate-600 text-[0.95rem] mt-2">{t(message, message || 'Payment successfully verified!')}</p>
 
             {details?.payment?.amount && (
               <div className="bg-green-50 border border-green-200 rounded-2xl p-4 my-6 text-left text-[0.9rem] text-slate-700">
                 <div className="flex justify-between mb-2">
-                  <span className="text-slate-500">Amount Paid:</span>
+                  <span className="text-slate-500">{t('payment.amountPaid', 'Amount Paid')}:</span>
                   <strong className="text-green-700">ETB {details.payment.amount}</strong>
                 </div>
                 <div className="flex justify-between mb-2">
-                  <span className="text-slate-500">Transaction Ref:</span>
+                  <span className="text-slate-500">{t('payment.transactionRef', 'Transaction Ref')}:</span>
                   <strong className="text-[0.8rem] font-mono">{details.txRef}</strong>
                 </div>
                 {details.payment?.chapaRef && (
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Chapa Ref:</span>
+                    <span className="text-slate-500">{t('payment.chapaRef', 'Chapa Ref')}:</span>
                     <strong className="text-[0.8rem] font-mono">{details.payment.chapaRef}</strong>
                   </div>
                 )}
@@ -121,13 +127,13 @@ const PaymentCallbackPage = () => {
               <button
                 onClick={() => setShowTicketModal(true)}
                 className="w-full p-3.5 bg-gradient-to-br from-[#078930] to-[#056e26] text-white border-none rounded-2xl font-extrabold text-base cursor-pointer flex items-center justify-center gap-2.5 shadow-[0_4px_14px_rgba(7,137,48,0.3)] hover:brightness-105 transition-all">
-                <FaQrcode /> View & Download E-Ticket with QR Code
+                <FaQrcode /> {t('ticket.viewDownloadQr', 'View & Download E-Ticket with QR Code')}
               </button>
 
               <button
                 onClick={() => navigate('/passenger/dashboard')}
                 className="w-full p-3 bg-slate-100 text-slate-700 border-none rounded-2xl font-bold text-[0.9rem] cursor-pointer flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors">
-                <FaTicketAlt /> Return to Dashboard
+                <FaTicketAlt /> {t('nav.returnToDashboard', 'Return to Dashboard')}
               </button>
             </div>
           </div>
@@ -136,13 +142,13 @@ const PaymentCallbackPage = () => {
             <div className="w-20 h-20 bg-red-100 text-red-700 rounded-full flex items-center justify-center text-4xl mx-auto mb-5">
               <FaTimesCircle />
             </div>
-            <h2 className="text-[1.5rem] text-slate-900 font-extrabold">Payment Unsuccessful</h2>
-            <p className="text-slate-500 text-[0.95rem] mt-2">{message}</p>
+            <h2 className="text-[1.5rem] text-slate-900 font-extrabold">{t('payment.paymentUnsuccessful', 'Payment Unsuccessful')}</h2>
+            <p className="text-slate-500 text-[0.95rem] mt-2">{t(message, message)}</p>
 
             <button
               onClick={() => navigate('/passenger/dashboard')}
               className="w-full p-3.5 bg-slate-600 text-white border-none rounded-2xl font-extrabold text-base cursor-pointer flex items-center justify-center gap-2.5 mt-6 hover:bg-slate-700 transition-colors">
-              <FaArrowLeft /> Return to Dashboard
+              <FaArrowLeft /> {t('nav.returnToDashboard', 'Return to Dashboard')}
             </button>
           </div>
         )}

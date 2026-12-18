@@ -573,7 +573,7 @@ const GenerateReports = () => {
 
   const fleetColumns = [
     {
-      header: t('bus plate / number', 'Bus Plate / Number'),
+      header: t('bus plate / number', 'Bus Plate Number'),
       render: (b) => (
         <div>
           <span className="font-black text-slate-900 font-mono text-xs block">{b.plateNumber || b.busNumber}</span>
@@ -651,9 +651,6 @@ const GenerateReports = () => {
           <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
             <FaChartLine className="text-emerald-600" /> {t('company business & performance reports', 'Company Business & Performance Reports')}
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            {t('data strictly scoped to your company filtered by date range', 'Data strictly scoped to your company, filtered by date range. Click any card below to drill into specific records.')}
-          </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">

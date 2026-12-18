@@ -11,6 +11,7 @@ import {
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
+import { useTranslation } from '../i18n';
 
 const playBeep = () => {
   try {
@@ -92,6 +93,7 @@ export const extractTicketNumber = (content) => {
 const READER_ID = 'ethiotrip-live-qr-viewport';
 
 const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
+  const { t } = useTranslation();
   const scannerRef = useRef(null);
   const isMountedRef = useRef(true);
   const isStartingRef = useRef(false);
@@ -260,11 +262,11 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
         setCameraActive(false);
         const errStr = String(err?.message || err);
         if (err?.name === 'NotAllowedError' || errStr.includes('NotAllowedError') || errStr.includes('Permission')) {
-          setCameraError('Camera access was blocked by your browser. Please allow camera permissions in your address bar and click Retry.');
+          setCameraError(t('qr.cameraBlockedError', 'Camera access was blocked by your browser. Please allow camera permissions in your address bar and click Retry.'));
         } else if (err?.name === 'NotFoundError' || errStr.includes('NotFoundError')) {
-          setCameraError('No camera found on this device. You can type the ticket number below or upload a ticket image.');
+          setCameraError(t('qr.cameraNotFoundError', 'No camera found on this device. You can type the ticket number below or upload a ticket image.'));
         } else {
-          setCameraError('Unable to access camera feed. Please check camera permissions or enter the ticket number below.');
+          setCameraError(t('qr.cameraUnableError', 'Unable to access camera feed. Please check camera permissions or enter the ticket number below.'));
         }
       }
     } finally {
@@ -293,7 +295,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
   const handleManualSubmit = (e) => {
     e.preventDefault();
     if (!manualInput.trim()) {
-      toast.warning('Please enter a ticket number');
+      toast.warning(t('qr.enterTicketWarning', 'Please enter a ticket number'));
       return;
     }
     handleDetected(manualInput.trim());
@@ -321,7 +323,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
       handleDetected(decodedText);
     } catch (err) {
       console.warn('File QR parse error:', err);
-      toast.warning('No QR code detected in this photo. Please ensure the QR is clear or enter the ticket number.');
+      toast.warning(t('qr.noQrDetectedWarning', 'No QR code detected in this photo. Please ensure the QR is clear or enter the ticket number.'));
     } finally {
       setAnalyzingImage(false);
       e.target.value = '';
@@ -343,10 +345,10 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
             <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm shadow-xs">
               <FaCamera />
             </span>
-            <span>Passenger QR Scanner</span>
+            <span>{t('conductor.passengerQrScanner', 'Passenger QR Scanner')}</span>
           </h3>
           <p className="m-0 mt-0.5 text-slate-500 dark:text-slate-400 text-xs font-medium">
-            Scan passenger QR pass, printed ticket, or phone screen
+            {t('conductor.scanQrPassSub', 'Scan passenger QR pass, printed ticket, or phone screen')}
           </p>
         </div>
         {onClose && (
@@ -354,7 +356,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center cursor-pointer transition border-none text-sm"
-            title="Close Scanner"
+            title={t('close scanner', 'Close Scanner')}
           >
             <FaTimes />
           </button>
@@ -382,7 +384,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
 
             <div className="absolute bottom-3 text-center">
               <span className="px-2.5 py-1 bg-black/60 backdrop-blur-md rounded-full text-[11px] font-bold text-white tracking-wide border border-white/10">
-                Align QR Code inside box
+                {t('conductor.alignQrCode', 'Align QR Code inside box')}
               </span>
             </div>
           </div>
@@ -394,7 +396,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
             <div className="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl mb-2 border border-emerald-400/30">
               <FaCheckCircle />
             </div>
-            <div className="font-extrabold text-base mb-1">QR Code Detected!</div>
+            <div className="font-extrabold text-base mb-1">{t('conductor.qrDetected', 'QR Code Detected!')}</div>
             <div className="font-mono text-xs text-emerald-200 bg-emerald-900/60 px-3 py-1 rounded-lg border border-emerald-500/30 mb-3 max-w-[260px] truncate">
               {lastScannedResult}
             </div>
@@ -403,7 +405,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
               onClick={handleResetScan}
               className="py-1.5 px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs cursor-pointer shadow-md transition border-none flex items-center gap-1.5"
             >
-              <FaSync /> Scan Again
+              <FaSync /> {t('conductor.scanAgain', 'Scan Again')}
             </button>
           </div>
         )}
@@ -421,17 +423,17 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
               {cameraError ? <FaExclamationTriangle /> : <FaCamera />}
             </div>
             <div className="font-black text-sm text-white mb-1">
-              {cameraError ? 'Camera Notice' : 'Scanner Ready'}
+              {cameraError ? t('conductor.cameraNotice', 'Camera Notice') : t('conductor.scannerReady', 'Scanner Ready')}
             </div>
             <div className="text-xs text-slate-400 mb-3.5 leading-snug max-w-[270px]">
-              {cameraError || 'Click below to turn on the camera and scan passenger tickets.'}
+              {cameraError || t('conductor.turnOnCameraPrompt', 'Click below to turn on the camera and scan passenger tickets.')}
             </div>
             <button
               type="button"
               onClick={startScanner}
               className="py-2.5 px-5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs cursor-pointer shadow-lg shadow-indigo-600/30 transition border-none flex items-center gap-2"
             >
-              <FaCamera /> {cameraError ? 'Retry Camera' : 'Turn On Camera'}
+              <FaCamera /> {cameraError ? t('conductor.retryCamera', 'Retry Camera') : t('conductor.turnOnCamera', 'Turn On Camera')}
             </button>
           </div>
         )}
@@ -446,15 +448,15 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
               onClick={stopScanner}
               className="flex-1 py-2 px-3 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 rounded-xl font-bold text-xs cursor-pointer transition"
             >
-              Pause Camera
+              {t('conductor.pauseCamera', 'Pause Camera')}
             </button>
             <button
               type="button"
               onClick={toggleCameraFacing}
               className="py-2 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
-              title="Switch camera"
+              title={t('conductor.switchCamera', 'Switch camera')}
             >
-              <FaRedo /> Switch ({facingMode === 'environment' ? 'Back' : 'Front'})
+              <FaRedo /> {t('conductor.switchCamera', 'Switch')} {facingMode === 'environment' ? t('conductor.backCamera', 'Back') : t('conductor.frontCamera', 'Front')}
             </button>
           </>
         ) : (
@@ -463,7 +465,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
             onClick={startScanner}
             className="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-indigo-600/20 transition border-none"
           >
-            <FaCamera /> Turn On Camera
+            <FaCamera /> {t('conductor.turnOnCamera', 'Turn On Camera')}
           </button>
         )}
       </div>
@@ -477,7 +479,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
           type="text"
           value={manualInput}
           onChange={(e) => setManualInput(e.target.value)}
-          placeholder="Or enter Ticket No (e.g. TKT-..., ETH-...)"
+          placeholder={t('conductor.enterTicketNoPlaceholder', 'Enter Ticket No')}
           className="flex-1 px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-mono"
         />
         <button
@@ -485,7 +487,7 @@ const CameraQRScanner = ({ onScan, onClose, isScanning, activeSchedule }) => {
           disabled={!manualInput.trim()}
           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl font-bold text-xs cursor-pointer transition border-none flex items-center gap-1.5 shrink-0"
         >
-          <FaSearch /> Validate
+          <FaSearch /> {t('validate', 'Validate')}
         </button>
       </form>
     </div>

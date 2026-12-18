@@ -125,15 +125,12 @@ const TripPassengerVerification = () => {
   };
 
   return (
-    <div className="mod-wrapper">
+    <div className="w-full">
       <div className="flex justify-between items-center mb-5 flex-wrap gap-3">
         <div>
           <h2 className="m-0 text-[1.35rem] font-black text-slate-900 flex items-center gap-2.5">
             <FaShieldAlt className="text-eb-green" /> {t('agent.verifyTitle', 'Trip Passenger Ticket Validity Verification')}
           </h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-slate-500">
-            {t('agent.verifySub', 'Select a trip to inspect passenger tickets and authorize validity before boarding.')}
-          </p>
         </div>
       </div>
 
@@ -141,7 +138,7 @@ const TripPassengerVerification = () => {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 items-end">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              <FaBus className="inline mr-1" /> {t('agent.selectTripSchedule', 'Select Trip / Schedule')}
+              <FaBus className="inline mr-1" /> {t('agent.selectTripSchedule', 'Select Schedule')}
             </label>
             <select
               value={selectedScheduleId}
@@ -150,7 +147,7 @@ const TripPassengerVerification = () => {
             >
               {schedules.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.tripId || 'TRP'} • {t(s.route?.from, s.route?.from)} → {t(s.route?.to, s.route?.to)} ({s.date} @ {s.departureTime})
+                  {s.tripId || 'TRP'} • {t(s.route?.from, s.route?.from)} → {t(s.route?.to, s.route?.to)} · {s.date} @ {s.departureTime}
                 </option>
               ))}
             </select>
@@ -196,9 +193,9 @@ const TripPassengerVerification = () => {
       {manifestData && (
         <div className="flex gap-2 mb-3.5 flex-wrap">
           {[
-            { id: 'ALL', label: `${t('common.all', 'All')} (${passengers.length})` },
-            { id: 'BOARDED', label: `${t('booking.boarded', 'Boarded')} (${manifestData.boardedCount || 0})` },
-            { id: 'NOT_BOARDED', label: `${t('booking.notBoarded', 'Not Boarded')} (${manifestData.notBoardedCount || 0})` },
+            { id: 'ALL', label: t('common.all', 'All') },
+            { id: 'BOARDED', label: t('booking.boarded', 'Boarded') },
+            { id: 'NOT_BOARDED', label: t('booking.notBoarded', 'Not Boarded') },
           ].map(f => (
             <button
               key={f.id}

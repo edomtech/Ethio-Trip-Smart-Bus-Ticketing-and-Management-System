@@ -7,31 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useTranslation } from '../../../i18n';
 import { useNotification } from '../../../contexts/NotificationContext';
 import { MESSAGES } from '../../../constants/messages';
-
-const convertSvgToPng = (svgEl) => {
-  return new Promise((resolve) => {
-    try {
-      const xml = new XMLSerializer().serializeToString(svgEl);
-      const svg64 = btoa(unescape(encodeURIComponent(xml)));
-      const image64 = 'data:image/svg+xml;base64,' + svg64;
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 300;
-        canvas.height = 300;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 300, 300);
-        ctx.drawImage(img, 0, 0, 300, 300);
-        resolve(canvas.toDataURL('image/png'));
-      };
-      img.onerror = () => resolve(null);
-      img.src = image64;
-    } catch {
-      resolve(null);
-    }
-  });
-};
+import { convertSvgToPng } from '../../../utils/svgToPng';
 
 const isConfirmedOrPaid = (b) => {
   if (!b) return false;
@@ -137,7 +113,7 @@ const TicketDownload = ({ bookings: initialBookings = null, onViewTicket = null,
     return (
       <div className="text-center py-[60px] px-0 text-slate-500">
         <div className="w-9 h-9 border-[3px] border-slate-200 border-t-[#078930] rounded-full animate-spin mx-auto mb-4" />
-        <p className="font-bold text-[0.9rem] text-slate-900">Loading your E-Tickets...</p>
+        <p className="font-bold text-[0.9rem] text-slate-900">{t('ticket.loadingETickets', 'Loading your E-Tickets...')}</p>
       </div>
     );
   }
@@ -149,10 +125,10 @@ const TicketDownload = ({ bookings: initialBookings = null, onViewTicket = null,
           <FaTicketAlt />
         </div>
         <h3 className="m-0 mb-2 text-[1.2rem] font-extrabold text-slate-900 dark:text-white">
-          No Confirmed E-Tickets Yet
+          {t('ticket.noConfirmedETickets', 'No Confirmed E-Tickets Yet')}
         </h3>
         <p className="text-slate-500 dark:text-slate-400 text-[0.88rem] m-0 mb-6 leading-relaxed">
-          Your digital E-Tickets and scannable QR verification codes appear here automatically once you book and pay for your trip.
+          {t('ticket.noConfirmedETicketsDesc', 'Your digital E-Tickets and scannable QR verification codes appear here automatically once you book and pay for your trip.')}
         </p>
         <div className="flex justify-center gap-3 flex-wrap">
           {onBookNow && (
@@ -258,7 +234,7 @@ const TicketDownload = ({ bookings: initialBookings = null, onViewTicket = null,
       const d = new Date(depDate);
       if (!isNaN(d.getTime())) {
         const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        return `${depDate} (${days[d.getDay()]})`;
+        return `${depDate} · ${days[d.getDay()]}`;
       }
     } catch {
     }
@@ -279,7 +255,7 @@ const TicketDownload = ({ bookings: initialBookings = null, onViewTicket = null,
     `PASSENGER: ${passengerName}`,
     `OPERATOR: ${operatorName}`,
     `ROUTE: ${routeFrom} -> ${routeTo}`,
-    `BUS: ${busType} (${busNumber})`,
+    `BUS: ${busType} · ${busNumber}`,
     `SEAT: ${qrSeat}`,
     `DATE: ${formattedDate}`,
     `TIME: ${depTime}`,
@@ -431,7 +407,7 @@ const TicketDownload = ({ bookings: initialBookings = null, onViewTicket = null,
       {}
       <div className="bg-white p-[18px] rounded-2xl border border-slate-200 shadow-sm">
         <h4 className="font-extrabold text-slate-900 mb-3 text-[0.9rem]">
-          {t('confirmed tickets', 'My Confirmed Tickets')} ({bookings.length})
+          {t('confirmed tickets', 'My Confirmed Tickets')}
         </h4>
         <div className="flex flex-col gap-2">
           {bookings.length === 0 ? (
@@ -562,7 +538,7 @@ const TicketDownload = ({ bookings: initialBookings = null, onViewTicket = null,
                   onClick={handleDownloadPDF}
                   className="flex-1 py-2.5 px-3 bg-[#078930] text-white border-none rounded-lg font-extrabold text-[0.82rem] cursor-pointer flex items-center justify-center gap-1.5 shadow-[0_2px_8px_rgba(7,137,48,0.25)] hover:bg-[#056325] transition-colors"
                 >
-                  <FaDownload /> {isRoundTrip ? t('download both tickets (pdf)', 'Download Both Tickets (PDF)') : t('download e-ticket', 'Download E-Ticket')}
+                  <FaDownload /> {isRoundTrip ? t('download both tickets', 'Download Both Tickets') : t('download e-ticket', 'Download E-Ticket')}
                 </button>
                 {onViewTicket && (
                   <button

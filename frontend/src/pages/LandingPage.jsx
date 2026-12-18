@@ -13,11 +13,9 @@ import AIAssistantWidget from '../components/AI/AIAssistantWidget';
 import { scheduleAPI, busAPI, reportAPI, companyAPI, platformSettingAPI, discountAPI } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../i18n';
+import { toast } from 'react-toastify';
 
-const DEFAULT_CITIES = [
-  'Addis Ababa', 'Dire Dawa', 'Mekelle', 'Hawassa', 'Bahir Dar',
-  'Gondar', 'Jimma', 'Jijiga', 'Adama', 'Dessie', 'Arba Minch', 'Harar'
-];
+import { DEFAULT_CITIES } from '../constants/cities';
 
 const ALL_ROUTES = [
   { id:'r1',  from:'Addis Ababa', to:'Dire Dawa',   time:'08:00 AM', price:700,  badge:'Popular',  badgeType:'popular',  img:'/images/dire_dawa.jpg'  },
@@ -51,12 +49,6 @@ const LandingPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t } = useTranslation();
-
-  const getFutureDateString = (days) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
-  };
 
   const [tripType, setTripType] = useState('oneway');
   const [fromCity, setFromCity] = useState('');
@@ -225,10 +217,6 @@ const LandingPage = () => {
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-950/65 via-slate-950/55 to-emerald-950/60" />
 
           <div className="relative z-10 max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-semibold mb-3">
-              <span className="text-emerald-300"><FaBus /></span>
-              <span>{t('home.pill', 'Ethio Trip')}</span>
-            </div>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight tracking-tight mb-2">
               {t('home.heroTitle', 'Travel Across Ethiopia with Comfort & Safety')}
             </h1>
@@ -237,7 +225,7 @@ const LandingPage = () => {
           {}
           <div className="relative z-10 max-w-5xl mx-auto px-2 sm:px-4 mt-5">
             <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 py-3 px-3 sm:py-3.5 sm:px-5 transition-all shadow-xl">
-              <div className="flex items-center gap-2 mb-2.5 border-b border-slate-100 dark:border-slate-800 pb-2">
+              <div className="flex items-center gap-2 mb-2.5 pb-1">
                 <button
                   type="button"
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -304,7 +292,7 @@ const LandingPage = () => {
                   </div>
                 </div>
 
-                <div className={tripType === 'round' ? 'lg:col-span-2 flex flex-col gap-1' : 'lg:col-span-2 flex flex-col gap-1'}>
+                <div className={tripType === 'round' ? 'lg:col-span-2 flex flex-col gap-1' : 'lg:col-span-3 flex flex-col gap-1'}>
                   <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('home.departureDate', 'Travel Date')}</label>
                   <div className="relative flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
                     <FaCalendarAlt className="text-slate-400 mr-2 shrink-0 text-sm" />
@@ -319,7 +307,7 @@ const LandingPage = () => {
                 </div>
 
                 {tripType === 'round' && (
-                  <div className="lg:col-span-2 flex flex-col gap-1">
+                  <div className="lg:col-span-3 flex flex-col gap-1">
                     <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('home.returnDate', 'Return Date')}</label>
                     <div className="relative flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
                       <FaCalendarAlt className="text-emerald-600 mr-2 shrink-0 text-sm" />
@@ -333,20 +321,6 @@ const LandingPage = () => {
                     </div>
                   </div>
                 )}
-
-                <div className={tripType === 'round' ? 'lg:col-span-1 flex flex-col gap-1' : 'lg:col-span-1 flex flex-col gap-1'}>
-                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{t('home.passengers', 'Seats')}</label>
-                  <div className="relative flex items-center bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2.5 focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 transition-all">
-                    <FaUser className="text-slate-400 mr-1.5 shrink-0 text-xs" />
-                    <select
-                      value={passengers}
-                      onChange={(e) => setPassengers(Number(e.target.value))}
-                      className="bg-transparent border-0 outline-none w-full text-xs font-semibold text-slate-800 dark:text-slate-100"
-                    >
-                      {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n} className="dark:bg-slate-900">{n}</option>)}
-                    </select>
-                  </div>
-                </div>
 
                 <div className={tripType === 'round' ? 'lg:col-span-12 mt-2' : 'lg:col-span-2'}>
                   <button
@@ -375,7 +349,7 @@ const LandingPage = () => {
                     {t(fromCity, fromCity)} → {t(toCity, toCity)}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
-                    {t('landing.travelDate', 'Travel Date')}: <strong>{travelDate}</strong> • {searchResults.length} {t('landing.matchingBusesFound', 'matching bus(es) found')}
+                    {t('landing.travelDate', 'Travel Date')}: <strong>{travelDate}</strong> • {searchResults.length} {t('landing.matchingBusesFound', 'matching buses found')}
                   </p>
                 </div>
                 <button
@@ -421,7 +395,7 @@ const LandingPage = () => {
                       compName.toLowerCase().includes('sky') ? '/logos/sky_bus.png' :
                       compName.toLowerCase().includes('zemen') ? '/logos/zemen_bus.png' :
                       compName.toLowerCase().includes('abay') ? '/logos/abay_bus.png' :
-                      compName.toLowerCase().includes('habesha') ? '/logos/habesha_bus.png' : '/logos/selam_bus.png'
+                      compName.toLowerCase().includes('habesha') ? '/logos/habesha_bus.png' : ''
                     );
 
                     return (
@@ -431,15 +405,19 @@ const LandingPage = () => {
                       >
                         <div>
                           {}
-                          <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                          <div className="flex items-center justify-between gap-3 mb-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 flex items-center justify-center shrink-0">
-                                <img
-                                  src={compLogo}
-                                  alt={compName}
-                                  className="max-h-full max-w-full object-contain"
-                                  onError={(e) => { e.target.onerror = null; e.target.src = '/logos/selam_bus.png'; }}
-                                />
+                              <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                                {compLogo ? (
+                                  <img
+                                    src={compLogo}
+                                    alt={compName}
+                                    className="max-h-full max-w-full object-contain"
+                                    onError={(e) => { e.target.style.display = 'none'; }}
+                                  />
+                                ) : (
+                                  <FaBus className="text-lg text-emerald-600 dark:text-emerald-400" />
+                                )}
                               </div>
                               <div>
                                 <h4 className="text-sm font-black text-slate-900 dark:text-white m-0 tracking-tight leading-tight">
@@ -451,7 +429,7 @@ const LandingPage = () => {
                               </div>
                             </div>
                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0">
-                              Verified
+                              {t('common.verified', 'Verified')}
                             </span>
                           </div>
 
@@ -466,6 +444,12 @@ const LandingPage = () => {
                               <span>{t('landing.departs', 'Departs')}: <strong className="text-slate-700 dark:text-slate-200">{sch.departureTime || '06:00 AM'}</strong></span>
                               <span>{t('landing.seats', 'Seats')}: <strong className="text-emerald-600 dark:text-emerald-400">{sch.availableSeats || 30} {t('landing.left', 'Left')}</strong></span>
                             </div>
+                            {sch.boardingTerminal && (
+                              <div className="mt-1.5 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                                <FaMapMarkerAlt className="text-[10px] shrink-0" />
+                                <span>{t('schedule.boardingAt', 'Boarding Terminal')}: <strong>{sch.boardingTerminal}</strong></span>
+                              </div>
+                            )}
                           </div>
                         </div>
 
@@ -504,8 +488,8 @@ const LandingPage = () => {
                 <div className="flex items-center gap-2">
                   <span className="text-xl">🎉</span>
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white m-0">Special Holiday Offers & Ceremony Discounts</h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 m-0">Exclusive holiday promotions from our partner transport operators</p>
+                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white m-0">{t('home.holidayOffersTitle', 'Special Holiday Offers & Ceremony Discounts')}</h2>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 m-0">{t('home.holidayOffersSub', 'Exclusive holiday promotions from our partner transport operators')}</p>
                   </div>
                 </div>
               </div>
@@ -532,9 +516,10 @@ const LandingPage = () => {
                         {disc.code}
                       </span>
                       <button
+                        type="button"
                         onClick={() => {
                           navigator.clipboard?.writeText(disc.code);
-                          alert(`Promo code "${disc.code}" copied to clipboard! Use it during booking.`);
+                          toast.success(`Promo code "${disc.code}" copied to clipboard!`);
                         }}
                         className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline bg-transparent border-0 cursor-pointer"
                       >
@@ -616,7 +601,7 @@ const LandingPage = () => {
                   onClick={() => setShowAll(true)}
                   className="px-6 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl text-xs font-extrabold transition-all cursor-pointer"
                 >
-                  {t('landing.viewAllRoutes', 'View All Available Routes')} ({ALL_ROUTES.length}) →
+                  {t('landing.viewAllRoutes', 'View All Available Routes')} →
                 </button>
               </div>
             )}
@@ -641,21 +626,14 @@ const LandingPage = () => {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5 max-w-6xl mx-auto">
-              {(companies && companies.length > 0
-                ? companies.filter((c) =>
-                    ['selam', 'sky', 'zemen', 'abay', 'habesha'].some((name) =>
-                      (c.companyName || '').toLowerCase().includes(name)
-                    )
-                  )
-                : FALLBACK_COMPANIES
-              ).map((comp) => {
-                const displayName = cleanCompanyName(comp.companyName);
+              {(companies && companies.length > 0 ? companies : FALLBACK_COMPANIES).map((comp) => {
+                const displayName = comp.companyName || cleanCompanyName(comp.companyName);
                 const compLogo = comp.logo || (
                   (comp.companyName || '').toLowerCase().includes('selam') ? '/logos/selam_bus.png' :
                   (comp.companyName || '').toLowerCase().includes('sky') ? '/logos/sky_bus.png' :
                   (comp.companyName || '').toLowerCase().includes('zemen') ? '/logos/zemen_bus.png' :
                   (comp.companyName || '').toLowerCase().includes('abay') ? '/logos/abay_bus.png' :
-                  (comp.companyName || '').toLowerCase().includes('habesha') ? '/logos/habesha_bus.png' : '/logos/selam_bus.png'
+                  (comp.companyName || '').toLowerCase().includes('habesha') ? '/logos/habesha_bus.png' : ''
                 );
 
                 return (
@@ -663,15 +641,14 @@ const LandingPage = () => {
                     key={comp._id || comp.id}
                     className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs hover:shadow-md hover:border-emerald-500/40 transition-all flex flex-col items-center justify-center text-center group"
                   >
-                    <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2 mb-3 border border-slate-100 dark:border-slate-700/60 group-hover:scale-105 transition-transform">
+                    <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center p-2 mb-3 border border-slate-100 dark:border-slate-700/60 group-hover:scale-105 transition-transform overflow-hidden">
                       {compLogo ? (
                         <img
                           src={compLogo}
                           alt={displayName}
                           className="max-w-full max-h-full object-contain"
                           onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = '/logos/selam_bus.png';
+                            e.target.style.display = 'none';
                           }}
                         />
                       ) : (
@@ -681,6 +658,9 @@ const LandingPage = () => {
                     <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 m-0 tracking-tight">
                       {displayName}
                     </h3>
+                    {comp.city && (
+                      <span className="text-[11px] text-slate-400 mt-0.5">{comp.city}</span>
+                    )}
                   </div>
                 );
               })}

@@ -11,16 +11,20 @@ export const LANGUAGES = [
 ];
 
 const LanguageSelector = ({ variant = 'default' }) => {
-  const { i18n } = useTranslation();
+  const { i18n, currentLang: activeCode, changeLanguage } = useTranslation();
   const { user, updateUser } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
-  const currentLangCode = i18n.language || 'en';
+  const currentLangCode = activeCode || i18n?.language || 'en';
   const currentLang = LANGUAGES.find(l => l.code === currentLangCode) || LANGUAGES[0];
 
-  const handleSelectLanguage = (code) => {
-    i18n.changeLanguage(code);
+  const handleSelectLanguage = (e, code) => {
+    e?.stopPropagation();
+    const applyLang = changeLanguage || i18n?.changeLanguage;
+    if (typeof applyLang === 'function') {
+      applyLang(code);
+    }
     storage.setLanguage(code);
     if (user && updateUser) {
       updateUser({ preferredLanguage: code });
@@ -45,9 +49,12 @@ const LanguageSelector = ({ variant = 'default' }) => {
       {}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        aria-label="Select Language / ቋንቋ ይምረጡ / Afaan Filadhaa"
-        title={`Language: ${currentLang.nativeName} (Click to switch)`}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsOpen((prev) => !prev);
+        }}
+        aria-label="Select Language"
+        title={`Language: ${currentLang.nativeName}`}
         className={`w-9 h-9 flex items-center justify-center rounded-lg transition-colors outline-none cursor-pointer ${
           isDark
             ? 'text-white hover:bg-white/10'
@@ -75,7 +82,7 @@ const LanguageSelector = ({ variant = 'default' }) => {
       {isOpen && (
         <div className="absolute right-0 top-[calc(100%+8px)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl z-[1000] min-w-[200px] p-2 overflow-hidden animate-in fade-in slide-in-from-top-1">
           <div className="px-3 py-1.5 text-[0.68rem] font-extrabold text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 mb-1 flex items-center justify-between">
-            <span>Choose Language / ቋንቋ</span>
+            <span>Choose Language</span>
             <span className="text-xs">🌐</span>
           </div>
 
@@ -85,7 +92,7 @@ const LanguageSelector = ({ variant = 'default' }) => {
               <button
                 key={lang.code}
                 type="button"
-                onClick={() => handleSelectLanguage(lang.code)}
+                onClick={(e) => handleSelectLanguage(e, lang.code)}
                 className={`flex items-center justify-between w-full px-3 py-2 rounded-xl transition-colors cursor-pointer text-left text-sm ${
                   isSelected
                     ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 font-bold'

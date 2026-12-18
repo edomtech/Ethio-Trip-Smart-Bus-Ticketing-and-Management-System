@@ -203,7 +203,7 @@ const AdminPassengers = () => {
             ),
           },
           {
-            header: t('admin.stationCity', 'City / Station'),
+            header: t('admin.stationCity', 'City'),
             render: (p) => (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.72rem] font-bold bg-slate-50 text-slate-700 border border-slate-200">
                 {p.city || '—'}
@@ -250,7 +250,7 @@ const AdminPassengers = () => {
             onClick={fetchPassengers}
             className="px-3.5 py-2 bg-slate-50 border-[1.5px] border-slate-300 rounded-[10px] text-slate-700 font-bold text-[0.8rem] cursor-pointer flex items-center gap-1.5 hover:bg-slate-100 transition-colors"
           >
-            <FaSync className={loading ? 'fa-spin' : ''} /> {t('common.refresh', 'Refresh')}
+            <FaSync className={loading ? 'animate-spin' : ''} /> {t('common.refresh', 'Refresh')}
           </button>
         }
       />

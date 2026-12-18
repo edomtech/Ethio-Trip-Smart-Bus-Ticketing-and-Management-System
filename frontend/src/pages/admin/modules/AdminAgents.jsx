@@ -130,7 +130,7 @@ const AdminAgents = () => {
       render: (a) => <span className="font-semibold">{a.phone || '—'}</span>,
     },
     {
-      header: t('admin.stationCity', 'Station / City'),
+      header: t('admin.stationCity', 'City'),
       render: (a) => (
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.72rem] font-bold bg-slate-50 text-slate-700 border border-slate-200">
           {a.city || '—'}
@@ -159,9 +159,9 @@ const AdminAgents = () => {
     <div>
       <div className="flex gap-2 mb-4 flex-wrap">
         {[
-          { id: 'ALL', label: `${t('admin.allUsers', 'All Users')} (${staffList.length})` },
-          { id: 'agent', label: `${t('admin.staff', 'Staff')} (${agentCount})` },
-          { id: 'conductor', label: `${t('admin.conductors', 'Conductor')} (${conductorCount})` },
+          { id: 'ALL', label: t('admin.allUsers', 'All Users') },
+          { id: 'agent', label: t('admin.staff', 'Staff') },
+          { id: 'conductor', label: t('admin.conductors', 'Conductor') },
         ].map((btn) => (
           <button
             key={btn.id}
@@ -281,14 +281,14 @@ const AdminAgents = () => {
                 </div>
                 <div>
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                    {t('admin.stationCity', 'City / Station')}
+                    {t('admin.stationCity', 'City')}
                   </label>
                   <select
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     className="w-full py-2 px-3 border-[1.5px] border-slate-200 rounded-lg text-[0.9rem] outline-none focus:border-emerald-600"
                   >
-                    <option value="">{t('admin.selectCity', 'Select City / Station')}</option>
+                    <option value="">{t('admin.selectCity', 'Select City')}</option>
                     {CITIES.map((c) => (
                       <option key={c} value={c}>{t(c, c)}</option>
                     ))}

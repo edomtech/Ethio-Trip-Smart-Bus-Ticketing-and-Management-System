@@ -5,6 +5,7 @@ const userSchema = new mongoose.Schema({
   name:      { type: String, required: true, trim: true },
   email:     { type: String, required: true, unique: true, lowercase: true },
   phone:     { type: String, default: '' },
+  gender:    { type: String, enum: ['Male', 'Female', ''], default: '' },
   nationalId:{ type: String, default: '' },
   googleId:  { type: String, default: null },
   avatar:    { type: String, default: '' },
@@ -16,6 +17,7 @@ const userSchema = new mongoose.Schema({
   resetPasswordOtpHash: { type: String, default: null },
   resetPasswordOtpExpiresAt: { type: Date, default: null },
   resetPasswordOtpAttempts: { type: Number, default: 0 },
+  resetPasswordOtpLastSentAt: { type: Date, default: null },
   password:  { type: String, required: true, minlength: 8 },
   role: { 
     type: String, 
@@ -30,6 +32,7 @@ const userSchema = new mongoose.Schema({
   },
   companyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Company', default: null },
   city:      { type: String, default: '' },
+  country:   { type: String, default: 'Ethiopia', trim: true },
   preferredLanguage: { type: String, enum: ['en', 'am', 'om'], default: 'en' },
   isActive:  { type: Boolean, default: true },
   suspendedByPlatform: { type: Boolean, default: false },

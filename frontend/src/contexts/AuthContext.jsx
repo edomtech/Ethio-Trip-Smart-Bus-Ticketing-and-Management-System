@@ -70,7 +70,7 @@ export const AuthProvider = ({ children }) => {
     setToken(authToken);
     storage.setUser(JSON.stringify(userData));
     storage.setToken(authToken);
-    if (userData?.preferredLanguage) {
+    if (userData?.preferredLanguage && !storage.getLanguage()) {
       storage.setLanguage(userData.preferredLanguage);
     }
   }, []);

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  FaBus, FaEnvelope, FaLock, FaUser, FaPhone, FaIdCard,
+  FaBus, FaEnvelope, FaLock, FaUser, FaIdCard,
   FaEye, FaEyeSlash, FaArrowRight, FaArrowLeft, FaExclamationCircle, FaCheckCircle
 } from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
@@ -10,7 +10,12 @@ import { authAPI } from '../../utils/api';
 import { useTranslation } from '../../i18n';
 import { useNotification } from '../../contexts/NotificationContext';
 import { MESSAGES } from '../../constants/messages';
-import { validators, validateSequentially } from '../../utils/validation';
+import {
+  validators,
+  validateSequentially,
+  normalizeEthiopianLocalDigits,
+  toEthiopianE164,
+} from '../../utils/validation';
 import LanguageSelector from '../../components/LanguageSelector';
 import ThemeToggle from '../../components/ThemeToggle';
 
@@ -18,8 +23,9 @@ import { useGoogleLogin } from '@react-oauth/google';
 
 const PassengerRegister = () => {
   const [formData, setFormData] = useState({
-    name: '', email: '', phone: '', nationalId: '', password: '', confirm: ''
+    name: '', email: '', country: 'Ethiopia', phone: '', gender: '', nationalId: '', password: '', confirm: ''
   });
+  const dialCode = '+251';
   const [fieldErrors, setFieldErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -61,17 +67,34 @@ const PassengerRegister = () => {
       </span>
     ) : null;
 
+  const nameParts = formData.name.trim().split(/\s+/).filter(Boolean);
+  const hasFirstAndLastName = nameParts.length >= 2 && nameParts.every((p) => p.length >= 1);
+
+  const handleNameChange = (rawVal) => {
+    const lettersOnly = rawVal.replace(/[^\p{L}\s]/gu, '').replace(/\s{2,}/g, ' ');
+    set('name', lettersOnly);
+  };
+
+  const handlePhoneChange = (rawVal) => {
+    const localDigits = normalizeEthiopianLocalDigits(rawVal);
+    set('phone', localDigits);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setFieldErrors({});
 
+    const fullPhone = toEthiopianE164(formData.phone);
+    const phoneSyntaxError = validators.ethiopianPhone(fullPhone);
+
     const result = validateSequentially(
       {
         name: validators.fullName(formData.name),
+        gender: validators.gender(formData.gender),
         email: validators.email(formData.email),
-        phone: validators.phone(formData.phone),
         nationalId: validators.nationalId(formData.nationalId),
+        phone: phoneSyntaxError,
         password: validators.password(formData.password),
         confirm: validators.confirmPassword(formData.confirm, formData.password),
         agreed: validators.terms(agreed),
@@ -80,16 +103,18 @@ const PassengerRegister = () => {
     );
 
     if (!result.valid) {
-      setError(result.error.title || MESSAGES.registration.failed.title);
+      setError(result.error.description || result.error.title || MESSAGES.registration.failed.title);
       return;
     }
 
     setLoading(true);
     try {
       const res = await authAPI.register({
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        phone: formData.phone,
+        name: formData.name.trim().replace(/\s+/g, ' '),
+        email: formData.email.trim().toLowerCase(),
+        gender: formData.gender,
+        country: 'Ethiopia',
+        phone: fullPhone,
         nationalId: formData.nationalId.trim(),
         password: formData.password
       });
@@ -180,16 +205,13 @@ const PassengerRegister = () => {
           </div>
 
           <div className="w-full space-y-4">
-            <div>
+            <div className="text-center">
               <div className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 text-sm mb-2">
                 <FaCheckCircle />
               </div>
               <h2 className="text-xl font-black text-slate-900 dark:text-white m-0">
-                {t('auth.createAccount', 'Create Passenger Account')}
+                {t('auth.createAccount', 'Sign Up')}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">
-                {t('auth.loginSubtitle', 'Fill in your details to get started with Ethio Trip')}
-              </p>
             </div>
 
             <form className="space-y-3" onSubmit={handleSubmit} autoComplete="off">
@@ -213,15 +235,48 @@ const PassengerRegister = () => {
                       data-field="name"
                       placeholder=""
                       value={formData.name}
-                      onChange={e => set('name', e.target.value)}
+                      onChange={e => handleNameChange(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key.length === 1 && !/[\p{L}\s]/u.test(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
                       aria-invalid={Boolean(fieldErrors.name)}
                       className="w-full bg-transparent border-0 outline-none text-xs font-medium text-slate-800 dark:text-slate-100"
                       autoComplete="off"
                     />
                   </div>
+                  {formData.name.trim().length > 0 && !fieldErrors.name && (
+                    <span className={`text-[10.5px] font-semibold ${hasFirstAndLastName ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                      {hasFirstAndLastName
+                        ? t('auth.firstLastDetected', 'First and last name detected')
+                        : t('auth.enterFirstAndLast', 'Please enter both first name and last name')}
+                    </span>
+                  )}
                   <FieldError field="name" />
                 </div>
 
+                <div className="flex flex-col gap-1">
+                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                    {t('forms.gender', 'Gender')} *
+                  </label>
+                  <select
+                    name="gender"
+                    data-field="gender"
+                    value={formData.gender}
+                    onChange={e => set('gender', e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.gender)}
+                    className={`w-full bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none cursor-pointer focus:ring-2 focus:ring-emerald-500/20 focus-within:border-emerald-500 ${inputBorder('gender')}`}
+                  >
+                    <option value="">{t('auth.selectGender', 'Select Gender')}</option>
+                    <option value="Male">{t('male', 'Male')}</option>
+                    <option value="Female">{t('female', 'Female')}</option>
+                  </select>
+                  <FieldError field="gender" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1">
                   <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                     {t('auth.emailAddress', 'Email Address')} *
@@ -242,36 +297,6 @@ const PassengerRegister = () => {
                   </div>
                   <FieldError field="email" />
                 </div>
-              </div>
-
-              {}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
-                    {t('auth.phoneNumber', 'Phone Number')} *
-                  </label>
-                  <div className={`relative flex items-center bg-slate-50 dark:bg-slate-800 border rounded-xl px-3 py-2 transition-all focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 ${inputBorder('phone')}`}>
-                    <FaPhone className="text-slate-400 mr-2 shrink-0 text-xs" />
-                    <input
-                      type="tel"
-                      name="phone"
-                      data-field="phone"
-                      placeholder=""
-                      maxLength={10}
-                      value={formData.phone}
-                      onChange={e => set('phone', e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      onKeyDown={e => {
-                        if (!/[\d]/.test(e.key) && !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) {
-                          e.preventDefault();
-                        }
-                      }}
-                      aria-invalid={Boolean(fieldErrors.phone)}
-                      className="w-full bg-transparent border-0 outline-none text-xs font-medium text-slate-800 dark:text-slate-100"
-                      autoComplete="off"
-                    />
-                  </div>
-                  <FieldError field="phone" />
-                </div>
 
                 <div className="flex flex-col gap-1">
                   <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
@@ -281,11 +306,17 @@ const PassengerRegister = () => {
                     <FaIdCard className="text-slate-400 mr-2 shrink-0 text-xs" />
                     <input
                       type="text"
+                      inputMode="numeric"
                       name="nationalId"
                       data-field="nationalId"
                       placeholder=""
                       value={formData.nationalId}
-                      onChange={e => set('nationalId', e.target.value)}
+                      onChange={e => set('nationalId', e.target.value.replace(/\D/g, ''))}
+                      onKeyDown={e => {
+                        if (!/[\d]/.test(e.key) && !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
                       aria-invalid={Boolean(fieldErrors.nationalId)}
                       className="w-full bg-transparent border-0 outline-none text-xs font-medium text-slate-800 dark:text-slate-100"
                       autoComplete="off"
@@ -293,6 +324,38 @@ const PassengerRegister = () => {
                   </div>
                   <FieldError field="nationalId" />
                 </div>
+              </div>
+
+              {}
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                  {t('auth.phoneNumber', 'Phone Number (Ethiopia)')} *
+                </label>
+                <div className={`relative flex items-center bg-slate-50 dark:bg-slate-800 border rounded-xl overflow-hidden transition-all focus-within:ring-2 focus-within:ring-emerald-500/20 focus-within:border-emerald-500 ${inputBorder('phone')}`}>
+                  <div className="flex items-center gap-1.5 px-3 py-2 border-r border-slate-200 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800 shrink-0 select-none">
+                    <span className="text-sm leading-none">🇪🇹</span>
+                    <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">{dialCode}</span>
+                  </div>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    name="phone"
+                    data-field="phone"
+                    placeholder="911234567"
+                    maxLength={13}
+                    value={formData.phone}
+                    onChange={e => handlePhoneChange(e.target.value)}
+                    onKeyDown={e => {
+                      if (!/[\d]/.test(e.key) && !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key) && !e.ctrlKey && !e.metaKey) {
+                        e.preventDefault();
+                      }
+                    }}
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                    className="w-full bg-transparent border-0 outline-none px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 font-mono"
+                    autoComplete="off"
+                  />
+                </div>
+                <FieldError field="phone" />
               </div>
 
               {}

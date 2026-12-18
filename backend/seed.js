@@ -296,15 +296,6 @@ const seed = async () => {
         city: 'Hawassa',
         isEmailVerified: true,
       },
-      {
-        name: 'Samuel Passenger',
-        email: 'passenger@example.com',
-        phone: '0966666666',
-        password: 'Passenger@2026',
-        role: ROLES.PASSENGER,
-        city: 'Addis Ababa',
-        isEmailVerified: true,
-      },
     ];
 
     const users = [];
@@ -434,9 +425,10 @@ const seed = async () => {
         date: getFutureDate(0),
         departureTime: '06:00 AM',
         arrivalTime: '03:00 PM',
+        boardingTerminal: 'Meskel Square Main Terminal',
         price: 950,
-        availableSeats: 43,
-        bookedSeats: ['1', '2'],
+        availableSeats: 45,
+        bookedSeats: [],
         assignedConductor: selamConductor?._id,
         status: 'scheduled',
       },
@@ -448,9 +440,10 @@ const seed = async () => {
         date: getFutureDate(0),
         departureTime: '07:00 AM',
         arrivalTime: '03:30 PM',
+        boardingTerminal: 'Bole Medhanialem Sky Terminal',
         price: 980,
-        availableSeats: 43,
-        bookedSeats: ['3', '4'],
+        availableSeats: 45,
+        bookedSeats: [],
         assignedConductor: skyConductor?._id,
         status: 'scheduled',
       },
@@ -462,6 +455,7 @@ const seed = async () => {
         date: getFutureDate(1),
         departureTime: '06:00 AM',
         arrivalTime: '03:00 PM',
+        boardingTerminal: 'Meskel Square Main Terminal',
         price: 950,
         availableSeats: 45,
         bookedSeats: [],
@@ -473,80 +467,6 @@ const seed = async () => {
     const schedules = await Schedule.insertMany(scheduleData);
     console.log(`✅ Seeded ${schedules.length} schedules with assigned conductors`);
 
-    const demoPassenger = users.find((u) => u.email === 'passenger@example.com');
-    const primarySchedule = schedules[0];
-
-    const demoBooking = await Booking.create({
-      companyId: companies[0]._id,
-      ticketNumber: 'ETH-891021-4401',
-      schedule: primarySchedule._id,
-      passenger: {
-        name: demoPassenger.name,
-        phone: demoPassenger.phone,
-        email: demoPassenger.email,
-        gender: 'Male',
-        age: '28',
-      },
-      user: demoPassenger._id,
-      selectedSeats: ['1'],
-      baseFare: 950,
-      totalPrice: 950,
-      tripType: 'oneway',
-      status: BOOKING_STATUS.CONFIRMED,
-      paymentStatus: PAYMENT_STATUS.PAID,
-      outboundLeg: {
-        schedule: primarySchedule._id,
-        bus: buses[0]._id,
-        route: routes[0]._id,
-        date: primarySchedule.date,
-        departureTime: primarySchedule.departureTime,
-        seats: ['1'],
-        price: 950,
-        status: 'CONFIRMED',
-      },
-    });
-
-    const demoPayment = await Payment.create({
-      companyId: companies[0]._id,
-      booking: demoBooking._id,
-      user: demoPassenger._id,
-      amount: 950,
-      currency: 'ETB',
-      paymentMethod: 'Chapa',
-      txRef: 'BUS-SEED-PAYMENT-001',
-      transactionId: 'BUS-SEED-PAYMENT-001',
-      chapaReference: 'CHAPA-DEMO-SEED-REF',
-      status: PAYMENT_STATUS.PAID,
-      paidAt: new Date(),
-    });
-
-    const demoTicket = await Ticket.create({
-      ticketNumber: 'TKT-891021-1-321',
-      companyId: companies[0]._id,
-      booking: demoBooking._id,
-      user: demoPassenger._id,
-      schedule: primarySchedule._id,
-      tripId: primarySchedule.tripId,
-      legType: 'oneway',
-      passengerName: demoPassenger.name,
-      passengerPhone: demoPassenger.phone,
-      passengerEmail: demoPassenger.email,
-      seatNumber: '1',
-      price: 950,
-      busCompany: 'Selam Bus Line',
-      companyName: 'Selam Bus Line',
-      route: 'Addis Ababa → Bahir Dar',
-      from: 'Addis Ababa',
-      to: 'Bahir Dar',
-      travelDate: primarySchedule.date,
-      departureTime: primarySchedule.departureTime,
-      qrCode: `ETHIOTRIP:TKT-891021-1-321:${primarySchedule.tripId}:1:${demoPassenger.name}`,
-      status: TICKET_STATUS.ACTIVE,
-      verificationStatus: 'VERIFIED',
-      boardingStatus: BOARDING_STATUS.NOT_BOARDED,
-    });
-    console.log(`✅ Seeded demo confirmed booking & active ticket with ETHIOTRIP QR code`);
-
     const discounts = await Discount.insertMany([
       {
         companyId: companies[0]._id,
@@ -556,6 +476,7 @@ const seed = async () => {
         discountValue: 10,
         tripType: 'round',
         minAmount: 500,
+        durationDays: 365,
         isActive: true,
       },
       {
@@ -566,6 +487,7 @@ const seed = async () => {
         discountValue: 10,
         tripType: 'round',
         minAmount: 500,
+        durationDays: 365,
         isActive: true,
       },
     ]);
@@ -689,7 +611,6 @@ const seed = async () => {
     console.log('     Abay Conductor:       conductor@abaybus.com     / Password: AbayConductor@2026');
     console.log('  6. Habesha Bus Admin:    admin@habeshabus.com      / Password: HabeshaAdmin@2026');
     console.log('     Habesha Conductor:    conductor@habeshabus.com  / Password: HabeshaConductor@2026');
-    console.log('  7. Demo Passenger:       passenger@example.com     / Password: Passenger@2026');
     console.log('========================================================================\n');
 
     if (require.main === module) {

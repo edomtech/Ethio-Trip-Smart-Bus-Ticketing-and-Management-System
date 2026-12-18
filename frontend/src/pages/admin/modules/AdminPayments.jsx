@@ -126,7 +126,7 @@ const AdminPayments = () => {
       ),
     },
     {
-      header: t('booking / route', 'Booking / Route'),
+      header: t('booking / route', 'Route'),
       render: (p) => (
         <div>
           {p.booking?.schedule?.route ? (
@@ -135,7 +135,7 @@ const AdminPayments = () => {
                 {t(p.booking.schedule.route.from, p.booking.schedule.route.from)} → {t(p.booking.schedule.route.to, p.booking.schedule.route.to)}
               </div>
               <div className="text-[0.75rem] text-slate-500">
-                {t('seats', 'Seat(s)')}: {Array.isArray(p.booking.selectedSeats) ? p.booking.selectedSeats.join(', ') : p.booking.selectedSeats || '—'}
+                {t('seats', 'Seats')}: {Array.isArray(p.booking.selectedSeats) ? p.booking.selectedSeats.join(', ') : p.booking.selectedSeats || '—'}
               </div>
             </>
           ) : (
@@ -217,7 +217,7 @@ const AdminPayments = () => {
         const isSuccess = isPaidStatus(p.status);
         const isPending = isPendingStatus(p.status);
         const isRefunded = String(p.status || '').toUpperCase() === 'REFUNDED';
-        const displayLabel = isSuccess ? t('paid / completed', 'Paid / Completed') : t(p.status, p.status);
+        const displayLabel = isSuccess ? t('paid / completed', 'Paid') : t(p.status, p.status);
         return (
           <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[0.72rem] font-extrabold capitalize border ${
             isSuccess ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :

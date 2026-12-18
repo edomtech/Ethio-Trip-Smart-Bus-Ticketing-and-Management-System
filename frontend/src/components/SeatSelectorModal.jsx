@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
   FaTimes, FaBus, FaShieldAlt, FaArrowRight, FaArrowLeft, FaPhone,
-  FaCheck, FaCouch, FaChevronRight, FaEdit, FaUser, FaEnvelope, FaIdCard, FaCreditCard
+  FaCheck, FaCouch, FaChevronRight, FaEdit, FaUser, FaEnvelope, FaIdCard, FaCreditCard, FaTag
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
-import { bookingAPI, scheduleAPI } from '../utils/api';
+import { bookingAPI, scheduleAPI, discountAPI } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../i18n';
 
@@ -49,6 +49,12 @@ const SeatSelectorModal = ({
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [bookedSeats, setBookedSeats] = useState([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoError, setPromoError] = useState('');
+  const [applyingPromo, setApplyingPromo] = useState(false);
+  const [companyPromos, setCompanyPromos] = useState([]);
+  const [ageError, setAgeError] = useState('');
 
   const [passengerForm, setPassengerForm] = useState({
     fullName: isAgentBooking ? (prefilledPassenger?.fullName || '') : (user?.name || ''),
@@ -100,20 +106,92 @@ const SeatSelectorModal = ({
   const basePrice    = schedule?.price || 600;
   const singleLegFare = basePrice * (selectedSeats.length || 1);
   const grossSubtotal = isRoundTrip ? singleLegFare * 2 : singleLegFare;
-  const roundTripDiscount = isRoundTrip ? Math.round(grossSubtotal * 0.10) : 0;  
-  const totalPayable = grossSubtotal - roundTripDiscount;
+  const roundTripDiscount = isRoundTrip ? Math.round(grossSubtotal * 0.10) : 0;
+  const promoDiscount = appliedPromo
+    ? (appliedPromo.discountType === 'percentage'
+        ? Math.round((grossSubtotal * appliedPromo.discountValue) / 100)
+        : Math.min(Number(appliedPromo.discountValue || 0), grossSubtotal))
+    : 0;
+  const effectiveDiscount = appliedPromo ? promoDiscount : roundTripDiscount;
+  const totalPayable = Math.max(0, grossSubtotal - effectiveDiscount);
   const pricePerSeat = isRoundTrip ? basePrice * 2 : basePrice;
   const routeFrom    = schedule?.route?.from || 'Addis Ababa';
   const routeTo      = schedule?.route?.to   || 'Bahir Dar';
-  const fromStation  = schedule?.pickupStation || schedule?.route?.pickupStation || 'Mekelle Square';
+  const fromStation  = schedule?.boardingTerminal || schedule?.pickupStation || schedule?.route?.pickupStation || `${routeFrom} Main Terminal`;
   const toStation    = schedule?.dropoffStation || schedule?.route?.dropoffStation || 'Main Station';
   const travelDate   = schedule?.date || 'May 24, 2025';
   const travelTime   = schedule?.departureTime || '08:00 AM';
   const arrivalTime  = schedule?.arrivalTime || '02:30 PM';
   const operatorName = schedule?.companyId?.companyName || schedule?.company?.companyName || schedule?.companyName || 'Ethio Express';
+  const companyId    = schedule?.companyId?._id || schedule?.companyId || schedule?.company?._id || null;
+  const routeId      = schedule?.route?._id || schedule?.route || null;
   const busType      = schedule?.bus?.type || 'Luxury';
   const busImage     = schedule?.bus?.image || schedule?.image || BUS_IMAGES[busType] || BUS_IMAGES.default;
   const contactPhone = schedule?.companyId?.phone || schedule?.companyPhone || '090 121 1211';
+
+  useEffect(() => {
+    setAppliedPromo(null);
+    setPromoCode('');
+    setPromoError('');
+    if (!companyId) {
+      setCompanyPromos([]);
+      return;
+    }
+    discountAPI.getByCompany(companyId)
+      .then((list) => {
+        const currentTrip = isRoundTrip ? 'round' : 'oneway';
+        const eligible = (Array.isArray(list) ? list : []).filter(
+          (d) =>
+            (!d.tripType || d.tripType === 'all' || d.tripType === currentTrip) &&
+            (!d.route || (routeId && String(d.route._id || d.route) === String(routeId)))
+        );
+        setCompanyPromos(eligible);
+      })
+      .catch(() => setCompanyPromos([]));
+  }, [companyId, isRoundTrip, routeId]);
+
+  // Automatically apply the bus company's active eligible discount when fare qualifies
+  useEffect(() => {
+    if (!companyPromos || companyPromos.length === 0) return;
+    const autoPromo = companyPromos.find((p) => !p.minAmount || grossSubtotal >= Number(p.minAmount));
+    if (autoPromo) {
+      setAppliedPromo((prev) => (prev?._id === autoPromo._id ? prev : autoPromo));
+      setPromoCode(autoPromo.code);
+      setPromoError('');
+    } else if (appliedPromo && companyPromos.some((p) => p._id === appliedPromo._id)) {
+      setAppliedPromo(null);
+      setPromoCode('');
+    }
+  }, [companyPromos, grossSubtotal]);
+
+  const handleApplyPromo = async (codeOverride) => {
+    const codeToCheck = (codeOverride !== undefined ? codeOverride : promoCode).trim().toUpperCase();
+    if (!codeToCheck) {
+      setPromoError('Please enter a promo code');
+      return;
+    }
+    setApplyingPromo(true);
+    setPromoError('');
+    try {
+      const res = await discountAPI.validate({
+        code: codeToCheck,
+        companyId,
+        amount: grossSubtotal,
+        tripType: isRoundTrip ? 'round' : 'oneway',
+        routeId,
+      });
+      if (res?.valid && res?.discount) {
+        setAppliedPromo(res.discount);
+        setPromoCode(res.discount.code);
+        toast.success(`Promo "${res.discount.code}" applied!`);
+      }
+    } catch (err) {
+      setAppliedPromo(null);
+      setPromoError(err.message || 'Invalid or expired promo code');
+    } finally {
+      setApplyingPromo(false);
+    }
+  };
 
   useEffect(() => {
     setSelectedSeats([]);
@@ -144,16 +222,18 @@ const SeatSelectorModal = ({
       toast.warning(`Seat ${seatNum} is already reserved`);
       return;
     }
-    const maxAllowed = Number(requiredSeatsCount || schedule?.requiredSeatsCount) || 1;
+    const maxAllowed = requiredSeatsCount
+      ? Number(requiredSeatsCount)
+      : (Number(schedule?.availableSeats) || 45);
     setSelectedSeats(prev => {
       if (prev.includes(seatNum)) {
         return prev.filter(s => s !== seatNum);
       }
       if (prev.length >= maxAllowed) {
-        if (maxAllowed === 1) {
+        if (requiredSeatsCount && maxAllowed === 1) {
           return [seatNum];
         } else {
-          toast.info(`You have chosen ${maxAllowed} passenger(s). You can only select up to ${maxAllowed} seat(s).`);
+          toast.info(`You can only select up to ${maxAllowed} seats.`);
           return prev;
         }
       }
@@ -194,13 +274,25 @@ const SeatSelectorModal = ({
       toast.error('Passenger phone number is required.');
       return;
     }
+    const parsedAge = Number(passengerForm.age);
+    if (!passengerForm.age || Number.isNaN(parsedAge) || parsedAge < 18) {
+      setAgeError('Incorrect age');
+      toast.error('Incorrect age');
+      return;
+    }
+    setAgeError('');
 
     setIsSubmitting(true);
     try {
       const currentSeatsCount = selectedSeats.length || 1;
       const currentGross = isRoundTrip ? (basePrice * 2 * currentSeatsCount) : (basePrice * currentSeatsCount);
-      const currentDiscount = isRoundTrip ? Math.round(currentGross * 0.10) : 0;
-      const currentFinalTotal = currentGross - currentDiscount;
+      const currentPromoDiscount = appliedPromo
+        ? (appliedPromo.discountType === 'percentage'
+            ? Math.round((currentGross * appliedPromo.discountValue) / 100)
+            : Math.min(Number(appliedPromo.discountValue || 0), currentGross))
+        : 0;
+      const currentDiscount = appliedPromo ? currentPromoDiscount : (isRoundTrip ? Math.round(currentGross * 0.10) : 0);
+      const currentFinalTotal = Math.max(0, currentGross - currentDiscount);
 
       const payload = {
         scheduleId: schedule._id,
@@ -212,7 +304,7 @@ const SeatSelectorModal = ({
         paymentMethod: isAgentBooking ? (passengerForm.paymentMethod || 'Cash') : undefined,
         bookingChannel: isAgentBooking ? passengerForm.bookingChannel : undefined,
         discountAmount: currentDiscount,
-        discountCode: isRoundTrip ? 'ROUNDTRIP10' : undefined,
+        discountCode: appliedPromo ? appliedPromo.code : (isRoundTrip ? 'ROUNDTRIP10' : undefined),
         totalPrice: currentFinalTotal,
         passengerDetails: {
           name: resolvedName.trim(),
@@ -238,7 +330,12 @@ const SeatSelectorModal = ({
           onAgentBookingComplete(booking, res.tickets || []);
         }
       } else {
-        toast.success('Seats reserved! Please complete your payment.');
+        const mins = res.holdMinutes || 15;
+        toast.success(
+          res.isNearDeparture
+            ? `Seats held for ${mins} minute (departure < 10 min away). Please pay immediately!`
+            : `Seats reserved for ${mins} minutes! Please complete your payment.`
+        );
       }
 
       if (onConfirmBooking) onConfirmBooking(booking);
@@ -520,11 +617,11 @@ const SeatSelectorModal = ({
               {}
               <div className="border-t border-slate-100 dark:border-slate-700/60 pt-3.5 text-sm text-slate-500 dark:text-slate-400 flex flex-col gap-2.5">
                 <div className="flex justify-between">
-                  <span>{t('seat(s)', 'Seat(s)')}</span>
+                  <span>{t('seat(s)', 'Seats')}</span>
                   <strong className="text-slate-900 dark:text-white">{selectedSeats.length}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span>{t('ticket price (per seat)', 'Ticket Price (per seat)')}</span>
+                  <span>{t('ticket price', 'Ticket Price per Seat')}</span>
                   <strong className="text-slate-900 dark:text-white">ETB {pricePerSeat.toLocaleString()}</strong>
                 </div>
               </div>
@@ -590,9 +687,6 @@ const SeatSelectorModal = ({
                   <h3 className="m-0 text-base font-extrabold text-slate-900 dark:text-white">
                     {isAgentBooking ? t('agent booking details', 'Agent Counter & Passenger Booking Details') : t('passenger details', 'Passenger Contact & Details')}
                   </h3>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {isAgentBooking ? t('agent booking details desc', 'Enter passenger contact info, booking channel, and configure payment status') : t('passenger info hint', 'Please enter accurate personal information for ticketing and verification')}
-                  </span>
                 </div>
               </div>
 
@@ -600,7 +694,7 @@ const SeatSelectorModal = ({
                 {isAgentBooking && (
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Booking Channel / Source <span className="text-red-500">*</span>
+                      {t('booking.channelSource', 'Booking Channel')} <span className="text-red-500">*</span>
                     </label>
                     <div className="grid grid-cols-2 gap-2.5">
                       <button
@@ -612,7 +706,7 @@ const SeatSelectorModal = ({
                             : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                         }`}
                       >
-                        🚶 Walk-In (Terminal)
+                        🚶 {t('booking.walkInTerminal', 'Walk-In Terminal')}
                       </button>
                       <button
                         type="button"
@@ -623,11 +717,23 @@ const SeatSelectorModal = ({
                             : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                         }`}
                       >
-                        📞 Phone Call Booking
+                        📞 {t('booking.phoneCallBooking', 'Phone Call Booking')}
                       </button>
                     </div>
                   </div>
                 )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    {t('passenger.passengerCount', 'Number of Passengers')}
+                  </label>
+                  <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-sm font-extrabold text-emerald-800 dark:text-emerald-300">
+                    <span>{selectedSeats.length} {selectedSeats.length === 1 ? t('passenger.passenger', 'Passenger') : t('passenger.passengers', 'Passengers')}</span>
+                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      {t('booking.selectedSeats', 'Selected Seats')}: {selectedSeats.slice().sort((a, b) => a - b).join(', ')}
+                    </span>
+                  </div>
+                </div>
 
                 {}
                 <div>
@@ -640,7 +746,7 @@ const SeatSelectorModal = ({
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Abebe Bikila"
+                      placeholder=""
                       value={passengerForm.fullName}
                       onChange={e => setPassengerForm({ ...passengerForm, fullName: e.target.value })}
                       className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition"
@@ -659,7 +765,7 @@ const SeatSelectorModal = ({
                       <input
                         type="tel"
                         required
-                        placeholder="09..."
+                        placeholder=""
                         maxLength={10}
                         value={passengerForm.phone}
                         onChange={e => setPassengerForm({ ...passengerForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
@@ -675,13 +781,13 @@ const SeatSelectorModal = ({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('email', 'Email')} {isAgentBooking ? `(${t('optional', 'Optional')})` : ''}
+                      {t('email', 'Email')}
                     </label>
                     <div className="relative">
                       <FaEnvelope className="absolute left-3.5 top-3.5 text-slate-400 text-xs" />
                       <input
                         type="email"
-                        placeholder="e.g. abebe@gmail.com"
+                        placeholder=""
                         value={passengerForm.email}
                         onChange={e => setPassengerForm({ ...passengerForm, email: e.target.value })}
                         className="w-full pl-9 pr-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition"
@@ -708,17 +814,31 @@ const SeatSelectorModal = ({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('age', 'Age')} ({t('optional', 'Optional')})
+                      {t('age', 'Age')} <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="number"
+                      required
                       min="1"
                       max="120"
-                      placeholder="Age"
+                      placeholder=""
                       value={passengerForm.age}
-                      onChange={e => setPassengerForm({ ...passengerForm, age: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition"
+                      onChange={e => {
+                        const val = e.target.value;
+                        setPassengerForm({ ...passengerForm, age: val });
+                        if (!val || Number(val) < 18) {
+                          setAgeError('Incorrect age');
+                        } else {
+                          setAgeError('');
+                        }
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-lg border bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition ${
+                        ageError ? 'border-rose-500' : 'border-slate-300 dark:border-slate-600'
+                      }`}
                     />
+                    {ageError && (
+                      <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-1 mb-0">{ageError}</p>
+                    )}
                   </div>
                 </div>
 
@@ -726,13 +846,13 @@ const SeatSelectorModal = ({
                 {isAgentBooking && (
                   <div className="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-3.5 border border-slate-200 dark:border-slate-700 flex flex-col gap-3">
                     <div className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <FaCreditCard className="text-emerald-600 dark:text-emerald-400" /> Agent Payment Status Setup
+                      <FaCreditCard className="text-emerald-600 dark:text-emerald-400" /> {t('agent.paymentStatusSetup', 'Agent Payment Status Setup')}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                          Payment Status *
+                          {t('payment.paymentStatus', 'Payment Status')} *
                         </label>
                         <select
                           value={passengerForm.paymentStatus}
@@ -743,24 +863,24 @@ const SeatSelectorModal = ({
                               : 'border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
                           }`}
                         >
-                          <option value="PAID">Paid / Completed (Confirmed)</option>
-                          <option value="PENDING">Pending / Reserved (5h Hold)</option>
+                          <option value="PAID">{t('payment.paidConfirmed', 'Paid')}</option>
+                          <option value="PENDING">{t('payment.pendingReservedHold', 'Pending')}</option>
                         </select>
                       </div>
 
                       <div>
                         <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
-                          Payment Method *
+                          {t('payment.paymentMethod', 'Payment Method')} *
                         </label>
                         <select
                           value={passengerForm.paymentMethod}
                           onChange={e => setPassengerForm({ ...passengerForm, paymentMethod: e.target.value })}
                           className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs outline-none cursor-pointer"
                         >
-                          <option value="Cash">Cash (Counter)</option>
+                          <option value="Cash">{t('payment.cashCounter', 'Cash Counter')}</option>
                           <option value="CBE Birr">CBE Birr</option>
                           <option value="Telebirr">Telebirr</option>
-                          <option value="Online Banking">Online Banking / Direct Transfer</option>
+                          <option value="Online Banking">{t('payment.onlineBanking', 'Online Banking')}</option>
                         </select>
                       </div>
                     </div>
@@ -771,7 +891,7 @@ const SeatSelectorModal = ({
                 {selectedSeats.length > 1 && (
                   <div className="mt-2">
                     <label className="block text-xs font-extrabold text-slate-900 dark:text-white mb-2.5">
-                      Passenger Names for Assigned Seats:
+                      {t('booking.passengerNamesForSeats', 'Passenger Names for Assigned Seats:')}
                     </label>
                     <div className="flex flex-col gap-2.5">
                       {passengersList.map((p, idx) => (
@@ -780,11 +900,11 @@ const SeatSelectorModal = ({
                           className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 flex items-center gap-3"
                         >
                           <span className="bg-emerald-600 text-white px-2.5 py-1 rounded-md font-extrabold text-xs">
-                            Seat {p.seatNumber}
+                            {t('booking.seat', 'Seat')} {p.seatNumber}
                           </span>
                           <input
                             type="text"
-                            placeholder={`Passenger ${idx + 1} Name`}
+                            placeholder=""
                             value={p.name}
                             onChange={e => {
                               const updated = [...passengersList];
@@ -831,29 +951,87 @@ const SeatSelectorModal = ({
                   <strong className="text-slate-900 dark:text-white">{operatorName}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span>{t('seat(s)', "Seat(s) Count")}</span>
+                  <span>{t('seats count', 'Seats Count')}</span>
                   <strong className="text-slate-900 dark:text-white">{selectedSeats.length}</strong>
                 </div>
                 <div className="flex justify-between">
                   <span>{t('single leg fare', 'Single Leg Fare')}</span>
-                  <strong className="text-slate-900 dark:text-white">ETB {basePrice.toLocaleString()} / {t('seat', 'seat')}</strong>
+                  <strong className="text-slate-900 dark:text-white">ETB {basePrice.toLocaleString()} per {t('seat', 'seat')}</strong>
                 </div>
                 {isRoundTrip && (
                   <>
                     <div className="flex justify-between">
-                      <span>{t('round trip fare', 'Round-Trip Fare (2 Legs)')}</span>
-                      <strong className="text-slate-900 dark:text-white">ETB {(basePrice * 2).toLocaleString()} / {t('seat', 'seat')}</strong>
+                      <span>{t('round trip fare', 'Round-Trip Fare')}</span>
+                      <strong className="text-slate-900 dark:text-white">ETB {(basePrice * 2).toLocaleString()} per {t('seat', 'seat')}</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>{t('Subtotal', 'Gross Subtotal')}</span>
                       <strong className="text-slate-900 dark:text-white">ETB {grossSubtotal.toLocaleString()}</strong>
                     </div>
-                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                      <span>{t('round trip saver', 'Round-Trip Saver (10% OFF)')}</span>
-                      <strong className="font-bold">- ETB {roundTripDiscount.toLocaleString()}</strong>
-                    </div>
+                    {!appliedPromo && (
+                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                        <span>{t('round trip saver', 'Round-Trip Saver 10% OFF')}</span>
+                        <strong className="font-bold">- ETB {roundTripDiscount.toLocaleString()}</strong>
+                      </div>
+                    )}
                   </>
                 )}
+
+                {appliedPromo && (
+                  <div className="flex justify-between items-center text-emerald-600 dark:text-emerald-400 font-bold">
+                    <span>
+                      <FaTag className="inline mr-1" /> {appliedPromo.code} · {appliedPromo.discountType === 'percentage' ? `${appliedPromo.discountValue}%` : `ETB ${appliedPromo.discountValue}`} OFF
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <strong>- ETB {promoDiscount.toLocaleString()}</strong>
+                      <button
+                        type="button"
+                        onClick={() => { setAppliedPromo(null); setPromoCode(''); setPromoError(''); }}
+                        className="text-[10px] text-red-500 hover:underline bg-transparent border-0 cursor-pointer p-0"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 space-y-2">
+                  <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                    <FaTag className="text-emerald-600" /> {t('promo code', 'Promo Code')}
+                  </div>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={promoCode}
+                      onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(''); }}
+                      placeholder=""
+                      className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold uppercase text-slate-900 dark:text-white outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleApplyPromo()}
+                      disabled={applyingPromo}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer border-0 disabled:opacity-60"
+                    >
+                      {applyingPromo ? '...' : t('apply', 'Apply')}
+                    </button>
+                  </div>
+                  {promoError && <div className="text-[11px] text-red-500 font-semibold">{promoError}</div>}
+                  {companyPromos.length > 0 && !appliedPromo && (
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {companyPromos.slice(0, 3).map((p) => (
+                        <button
+                          key={p._id}
+                          type="button"
+                          onClick={() => handleApplyPromo(p.code)}
+                          className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 cursor-pointer hover:bg-indigo-100"
+                        >
+                          {p.code} · {p.discountType === 'percentage' ? `${p.discountValue}%` : `ETB ${p.discountValue}`} OFF
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 {isAgentBooking && (
                   <div className="flex justify-between">
                     <span>{t('payment method', 'Payment Method')}</span>
@@ -879,8 +1057,8 @@ const SeatSelectorModal = ({
                 <FaShieldAlt className={`text-lg shrink-0 ${isAgentBooking ? 'text-emerald-600 dark:text-emerald-400' : 'text-sky-600 dark:text-sky-400'}`} />
                 <span className="text-[11px] leading-relaxed">
                   {isAgentBooking
-                    ? 'Direct staff counter booking. Digital ticket & printable boarding pass issued immediately.'
-                    : 'Encrypted payment. Instant digital QR ticket confirmation.'}
+                    ? t('agent.directCounterNotice', 'Direct staff counter booking. Digital ticket & printable boarding pass issued immediately.')
+                    : t('booking.encryptedPaymentNotice', 'Encrypted payment. Instant digital QR ticket confirmation.')}
                 </span>
               </div>
 
@@ -897,15 +1075,15 @@ const SeatSelectorModal = ({
                   } ${isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   {isSubmitting ? (
-                    'Processing Booking…'
+                    t('booking.processingBooking', 'Processing Booking…')
                   ) : isAgentBooking ? (
                     passengerForm.paymentStatus === 'PAID' ? (
-                      <><span>Confirm & Issue Ticket (ETB {(pricePerSeat * selectedSeats.length).toFixed(2)})</span> <FaCheck /></>
+                      <><span>{t('booking.confirmAndIssueTicket', 'Confirm & Issue Ticket')} · ETB {totalPayable.toFixed(2)}</span> <FaCheck /></>
                     ) : (
-                      <><span>Reserve Seats on Hold (ETB {(pricePerSeat * selectedSeats.length).toFixed(2)})</span> <FaArrowRight /></>
+                      <><span>{t('booking.reserveSeatsOnHold', 'Reserve Seats on Hold')} · ETB {totalPayable.toFixed(2)}</span> <FaArrowRight /></>
                     )
                   ) : (
-                    <><span>Pay ETB {(pricePerSeat * selectedSeats.length).toFixed(2)}</span> <FaArrowRight /></>
+                    <><span>{t('payment.payNow', 'Pay')} ETB {totalPayable.toFixed(2)}</span> <FaArrowRight /></>
                   )}
                 </button>
 

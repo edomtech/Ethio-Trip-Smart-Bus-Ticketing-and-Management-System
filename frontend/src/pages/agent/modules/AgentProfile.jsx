@@ -101,7 +101,7 @@ const AgentProfile = () => {
   const initial = (profileForm.name || user?.name || 'A')[0].toUpperCase();
 
   return (
-    <div className="mod-wrapper">
+    <div className="w-full">
       <div className="flex items-center gap-4.5 mb-6 p-4.5 px-5.5 bg-white rounded-2xl border border-slate-200">
         <div className="relative shrink-0">
           <div className="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-700 to-emerald-900 text-white text-[1.4rem] font-black flex items-center justify-center overflow-hidden shadow-sm">
@@ -150,11 +150,8 @@ const AgentProfile = () => {
 
       {activeTab === 'details' && (
         <div className="bg-white rounded-[20px] p-7 px-8 border border-slate-200 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-          <div className="mb-6 border-b border-slate-100 pb-3.5">
+          <div className="mb-6">
             <h3 className="m-0 text-[1.2rem] font-black text-slate-900">{t('agent.staffAccountDetails', 'Staff Account Details')}</h3>
-            <p className="mt-1 mb-0 text-[0.85rem] text-slate-500">
-              {t('agent.manageStaffContact', 'Manage your personal staff contact info and station identity')}
-            </p>
           </div>
 
           <form onSubmit={handleUpdateProfile}>
@@ -174,7 +171,7 @@ const AgentProfile = () => {
 
               <div>
                 <label className="block text-[0.8rem] font-extrabold text-slate-700 mb-2">
-                  <FaEnvelope className="text-emerald-700 mr-1.5 inline" /> {t('agent.officialEmailProtected', 'Official Staff Email (Protected)')}
+                  <FaEnvelope className="text-emerald-700 mr-1.5 inline" /> {t('agent.officialEmailProtected', 'Official Staff Email')}
                 </label>
                 <input
                   type="email"
@@ -206,7 +203,7 @@ const AgentProfile = () => {
 
               <div>
                 <label className="block text-[0.8rem] font-extrabold text-slate-700 mb-2">
-                  <FaBuilding className="text-emerald-700 mr-1.5 inline" /> {t('agent.assignedStation', 'Assigned Station / Terminal')}
+                  <FaBuilding className="text-emerald-700 mr-1.5 inline" /> {t('agent.assignedStation', 'Assigned Station')}
                 </label>
                 <input
                   type="text"
@@ -218,7 +215,7 @@ const AgentProfile = () => {
 
               <div>
                 <label className="block text-[0.8rem] font-extrabold text-slate-700 mb-2">
-                  <FaMapMarkerAlt className="text-emerald-700 mr-1.5 inline" /> {t('agent.terminalCity', 'Terminal City / Region')}
+                  <FaMapMarkerAlt className="text-emerald-700 mr-1.5 inline" /> {t('agent.terminalCity', 'Terminal City')}
                 </label>
                 <input
                   type="text"
@@ -235,7 +232,7 @@ const AgentProfile = () => {
                 </label>
                 <input
                   type="text"
-                  value={t('agent.roleDescription', 'Ticket Counter Agent / Boarding Staff')}
+                  value={t('agent.roleDescription', 'Ticket Counter Agent')}
                   disabled
                   className="w-full px-3.5 py-3 rounded-xl border-[1.5px] border-slate-200 bg-slate-50 text-emerald-700 font-extrabold text-[0.92rem] cursor-not-allowed"
                 />
@@ -255,7 +252,7 @@ const AgentProfile = () => {
 
       {activeTab === 'security' && (
         <div className="bg-white rounded-[20px] p-7 px-8 border border-slate-200 shadow-[0_4px_20px_rgba(0,0,0,0.03)] max-w-[580px]">
-          <div className="mb-6 border-b border-slate-100 pb-3.5">
+          <div className="mb-6">
             <h3 className="m-0 text-[1.2rem] font-black text-slate-900">{t('auth.changePassword', 'Security & Password')}</h3>
             <p className="mt-1 mb-0 text-[0.85rem] text-slate-500">
               {t('agent.securitySub', 'Ensure your ticketing terminal account remains secure')}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { normalizeRole, getDashboardPath } from '../utils/roleUtils';
+import { useTranslation } from '../i18n';
 
 import LandingPage from '../pages/LandingPage';
 import BusesPage from '../pages/BusesPage';
@@ -20,13 +21,14 @@ import PaymentCallbackPage from '../pages/passenger/PaymentCallbackPage';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, loading } = useAuth();
+  const { t } = useTranslation();
 
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-[#0f172a] text-slate-100">
         <div className="text-center">
           <div className="w-10 h-10 border-[3px] border-slate-200 border-t-emerald-400 rounded-full animate-spin mx-auto mb-3" />
-          <div className="text-[0.9rem] text-slate-400 font-semibold">Loading Ethio Trip...</div>
+          <div className="text-[0.9rem] text-slate-400 font-semibold">{t('common.loadingPlatform', 'Loading Ethio Trip...')}</div>
         </div>
       </div>
     );

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   FaBus, FaSearch, FaUser, FaCalendarAlt,
   FaCheckCircle, FaPrint, FaArrowLeft, FaClock, FaCouch,
-  FaQrcode, FaEnvelope
+  FaQrcode, FaEnvelope, FaMapMarkerAlt
 } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { scheduleAPI, notificationAPI } from '../../../utils/api';
@@ -11,10 +11,7 @@ import SeatSelectorModal from '../../../components/SeatSelectorModal';
 import TicketModal from '../../../components/TicketModal';
 import { useTranslation } from '../../../i18n';
 
-const CITIES = [
-  'Addis Ababa', 'Dire Dawa', 'Mekelle', 'Hawassa', 'Bahir Dar',
-  'Jimma', 'Adama', 'Gondar', 'Dessie', 'Jijiga'
-];
+import { DEFAULT_CITIES as CITIES } from '../../../constants/cities';
 const TODAY = new Date().toISOString().split('T')[0];
 
 const CounterBooking = () => {
@@ -257,21 +254,21 @@ const CounterBooking = () => {
                     tripType === tType ? 'bg-eb-green text-white shadow-sm' : 'bg-transparent text-slate-500 hover:text-slate-700'
                   }`}
                 >
-                  {tType === 'oneway' ? t('booking.oneWay', 'One-Way') : t('booking.roundTripDiscount', 'Round Trip (10% Discount)')}
+                  {tType === 'oneway' ? t('booking.oneWay', 'One-Way') : t('booking.roundTrip', 'Round Trip')}
                 </button>
               ))}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className={labelClass}>{t('booking.fromOrigin', 'From (Origin)')}</label>
+                <label className={labelClass}>{t('booking.fromOrigin', 'Origin')}</label>
                 <select value={from} onChange={e => setFrom(e.target.value)} className={inputClass}>
                   <option value="">{t('home.selectOrigin', 'Select Origin')}</option>
                   {CITIES.map(c => <option key={c} value={c}>{t(c, c)}</option>)}
                 </select>
               </div>
               <div>
-                <label className={labelClass}>{t('booking.toDestination', 'To (Destination)')}</label>
+                <label className={labelClass}>{t('booking.toDestination', 'Destination')}</label>
                 <select value={to} onChange={e => setTo(e.target.value)} className={inputClass}>
                   <option value="">{t('home.selectDestination', 'Select Destination')}</option>
                   {CITIES.map(c => <option key={c} value={c}>{t(c, c)}</option>)}
@@ -315,7 +312,7 @@ const CounterBooking = () => {
             </button>
             {(!pax.fullName.trim() || !pax.phone.trim()) && (
               <p className="mt-2 mb-0 text-[0.74rem] text-amber-600 font-bold">
-                {t('agent.fillPaxNotice', 'Fill passenger name and phone above before searching.')}
+                {t('agent.fillPaxNotice', 'Fill passenger information')}
               </p>
             )}
           </div>
@@ -330,7 +327,7 @@ const CounterBooking = () => {
                 {t(from, from)} → {t(to, to)} · {date} {tripType === 'round' ? `· ${t('booking.returnDate', 'Return')}: ${returnDate}` : ''}
               </h3>
               <p className="mt-[3px] mb-0 text-[0.8rem] text-slate-500">
-                {t('passenger.passenger', 'Passenger')}: <strong>{pax.fullName}</strong> · {pax.phone} {tripType === 'round' ? `· ${t('booking.roundTripDiscount', 'Round-Trip (10% Discount)')}` : ''}
+                {t('passenger.passenger', 'Passenger')}: <strong>{pax.fullName}</strong> · {pax.phone} {tripType === 'round' ? `· ${t('booking.roundTrip', 'Round Trip')}` : ''}
               </p>
             </div>
             <button
@@ -392,7 +389,7 @@ const CounterBooking = () => {
                           </span>
                           {isRound && (
                             <span className="bg-amber-100 text-amber-800 text-[10px] font-black px-2 py-0.5 rounded-full">
-                              {t('booking.roundTripDiscount', 'Round-Trip (10% Off)')}
+                              {t('booking.roundTrip', 'Round Trip')}
                             </span>
                           )}
                         </div>
@@ -406,6 +403,9 @@ const CounterBooking = () => {
                         <div className="text-xs text-slate-500 flex items-center gap-4 flex-wrap">
                           <span><FaCalendarAlt className="text-eb-green mr-1 inline" />{sch.date}</span>
                           <span><FaClock className="text-eb-green mr-1 inline" />{sch.departureTime} → {sch.arrivalTime || '—'}</span>
+                          {sch.boardingTerminal && (
+                            <span className="text-emerald-700 font-bold"><FaMapMarkerAlt className="text-eb-green mr-1 inline" />{sch.boardingTerminal}</span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -500,7 +500,7 @@ const CounterBooking = () => {
               </div>
             </div>
             <div>
-              <div className="text-[0.68rem] text-slate-500 font-bold uppercase">{t('ticket.fareStatus', 'Fare / Status')}</div>
+              <div className="text-[0.68rem] text-slate-500 font-bold uppercase">{t('ticket.fareStatus', 'Fare')}</div>
               <div className="font-black text-green-800 text-[1.05rem]">
                 ETB {issuedBooking?.totalPrice || issuedBooking?.baseFare}
               </div>

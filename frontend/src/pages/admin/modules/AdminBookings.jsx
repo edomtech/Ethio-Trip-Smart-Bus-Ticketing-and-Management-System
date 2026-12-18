@@ -215,9 +215,9 @@ const AdminBookings = () => {
     <div>
       <div className="flex gap-2 my-3.5 flex-wrap">
         {[
-          { id: 'ALL', label: `${t('all bookings', 'All Bookings')} (${bookings.length})` },
-          { id: 'BOARDED', label: `${t('boarded', 'Boarded')} (${boardedCount})` },
-          { id: 'NOT_BOARDED', label: `${t('not boarded', 'Not Boarded')} (${notBoardedCount})` },
+          { id: 'ALL', label: t('all bookings', 'All Bookings') },
+          { id: 'BOARDED', label: t('boarded', 'Boarded') },
+          { id: 'NOT_BOARDED', label: t('not boarded', 'Not Boarded') },
         ].map((f) => (
           <button
             key={f.id}

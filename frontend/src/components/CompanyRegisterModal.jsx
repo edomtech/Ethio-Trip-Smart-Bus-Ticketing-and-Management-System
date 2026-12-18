@@ -15,7 +15,9 @@ import {
 } from 'react-icons/fa';
 import { companyAPI } from '../utils/api';
 import { uploadToCloudinary } from '../utils/cloudinary';
+import { validators, getPasswordChecks } from '../utils/validation';
 import { toast } from 'react-toastify';
+import { useTranslation } from '../i18n';
 
 const CITIES = [
   'Addis Ababa',
@@ -30,6 +32,7 @@ const CITIES = [
 ];
 
 const CompanyRegisterModal = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingBusImage, setUploadingBusImage] = useState(false);
@@ -106,6 +109,11 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
       toast.warning('Please fill in all company legal details.');
       return;
     }
+    const compEmailErr = validators.email(form.email);
+    if (compEmailErr) {
+      toast.warning(compEmailErr.description || compEmailErr.title);
+      return;
+    }
     if (
       !form.adminName.trim() ||
       !form.adminEmail.trim() ||
@@ -115,8 +123,14 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
       toast.warning('Please provide all company admin details (name, email, phone, password).');
       return;
     }
-    if (form.adminPassword.length < 8) {
-      toast.warning('Admin password must be at least 8 characters.');
+    const adminEmailErr = validators.email(form.adminEmail);
+    if (adminEmailErr) {
+      toast.warning(adminEmailErr.description || adminEmailErr.title);
+      return;
+    }
+    const adminPwErr = validators.password(form.adminPassword);
+    if (adminPwErr) {
+      toast.warning(adminPwErr.description || adminPwErr.title);
       return;
     }
 
@@ -184,17 +198,14 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
         <div className="p-6 md:p-7 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-start justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 rounded-full text-xs font-bold mb-2">
-              <FaPlus /> Direct Operator Onboarding
+              <FaPlus /> {t('company.directOnboarding', 'Direct Operator Onboarding')}
             </div>
-            <h2 className="text-xl font-black text-slate-900 dark:text-white m-0">Register Your Bus Company</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 m-0">
-              Join Ethio Trip platform network, create your company administrator account, and configure Telebirr, CBE, and Chapa payment accounts.
-            </p>
+            <h2 className="text-xl font-black text-slate-900 dark:text-white m-0">{t('footer.registerYourCompany', 'Register Your Bus Company')}</h2>
           </div>
           <button
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center cursor-pointer transition border-0 shrink-0"
-            title="Close"
+            title={t('common.close', 'Close')}
           >
             <FaTimes />
           </button>
@@ -205,18 +216,18 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
             <div className="w-16 h-16 rounded-2xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-3xl mx-auto border border-emerald-200 dark:border-emerald-800">
               <FaCheckCircle />
             </div>
-            <h3 className="text-lg font-black text-slate-900 dark:text-white m-0">Registration Submitted Successfully!</h3>
+            <h3 className="text-lg font-black text-slate-900 dark:text-white m-0">{t('company.submittedSuccess', 'Registration Submitted Successfully!')}</h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed">
-              Your company <strong>{form.companyName}</strong> has been submitted and is currently <strong>PENDING approval</strong> by the Platform Admin.
+              {t('company.submittedDesc1', 'Your company')} <strong>{form.companyName}</strong> {t('company.submittedDesc2', 'has been submitted and is currently')} <strong>{t('company.pendingApproval', 'PENDING approval')}</strong> {t('company.byPlatformAdmin', 'by the Platform Admin.')}
             </p>
             <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-4 text-xs text-emerald-800 dark:text-emerald-300 text-left space-y-2 max-w-md mx-auto">
               <div className="font-bold flex items-center gap-2">
-                <FaCheckCircle className="text-emerald-600" /> What happens next?
+                <FaCheckCircle className="text-emerald-600" /> {t('company.whatHappensNext', 'What happens next?')}
               </div>
               <ol className="list-decimal list-inside text-[11px] space-y-1 text-emerald-700 dark:text-emerald-400 m-0">
-                <li>The Platform Admin will review your company license and TIN details.</li>
-                <li>Upon approval, an email confirmation will be sent to <strong>{form.adminEmail}</strong>.</li>
-                <li>You can then log in using your admin credentials to manage buses, routes, schedules, and staff.</li>
+                <li>{t('company.nextStep1', 'The Platform Admin will review your company license and TIN details.')}</li>
+                <li>{t('company.nextStep2', 'Upon approval, an email confirmation will be sent to')} <strong>{form.adminEmail}</strong>.</li>
+                <li>{t('company.nextStep3', 'You can then log in using your admin credentials to manage buses, routes, schedules, and staff.')}</li>
               </ol>
             </div>
             <button
@@ -226,7 +237,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
               }}
               className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md transition cursor-pointer"
             >
-              Got It, Close
+              {t('company.gotItClose', 'Got It, Close')}
             </button>
           </div>
         ) : (
@@ -234,11 +245,11 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
             {/* 1. Company Registration & License Details */}
             <div>
               <h3 className="text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-3">
-                1. Company Registration &amp; License Details
+                1. {t('company.section1', 'Company Registration & License Details')}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Company Name *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.name', 'Company Name')} *</label>
                   <input
                     type="text"
                     placeholder="e.g. Selam Bus Line"
@@ -249,7 +260,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Official License Number *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.licenseNumber', 'Official License Number')} *</label>
                   <input
                     type="text"
                     placeholder="e.g. ET-MOT-2026-081"
@@ -260,7 +271,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Commercial Registration Number</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.regNumber', 'Commercial Registration Number')}</label>
                   <input
                     type="text"
                     placeholder="e.g. CR-AA-98124"
@@ -270,7 +281,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Tax Identification Number (TIN) *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.tinNumber', 'Tax Identification Number')} *</label>
                   <input
                     type="text"
                     placeholder="e.g. 0019283746"
@@ -281,7 +292,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Company Contact Phone *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.contactPhone', 'Company Contact Phone')} *</label>
                   <input
                     type="tel"
                     placeholder="e.g. +251 911 234 567"
@@ -292,7 +303,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Official Email Address *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.officialEmail', 'Official Email Address')} *</label>
                   <input
                     type="email"
                     placeholder="e.g. contact@selambus.et"
@@ -303,19 +314,19 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">City / Region Hub</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.cityHub', 'City Hub')}</label>
                   <select
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none"
                   >
                     {CITIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>{t(c, c)}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Head Office Address *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.headOfficeAddress', 'Head Office Address')} *</label>
                   <input
                     type="text"
                     placeholder="e.g. Meskel Square, Addis Ababa"
@@ -329,7 +340,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                 {/* Two Image Uploaders: 1 for Logo, 1 for Bus Image shown on bus page */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:col-span-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Company Official Logo</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.officialLogo', 'Company Official Logo')}</label>
                     <div className="flex items-center gap-3">
                       {form.logo ? (
                         <img
@@ -339,21 +350,21 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                         />
                       ) : (
                         <div className="w-14 h-14 rounded-xl bg-slate-100 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-slate-400 text-xs shrink-0">
-                          Logo
+                          {t('company.logo', 'Logo')}
                         </div>
                       )}
                       <div>
                         <label className="cursor-pointer px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-xl flex items-center gap-2 transition inline-flex">
-                          <FaUpload /> {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                          <FaUpload /> {uploadingLogo ? t('common.uploading', 'Uploading...') : t('company.uploadLogo', 'Upload Logo')}
                           <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
                         </label>
-                        <span className="block text-[10px] text-slate-400 mt-1">PNG, JPG up to 5MB</span>
+                        <span className="block text-[10px] text-slate-400 mt-1">{t('payment.pngJpg5mb', 'PNG, JPG up to 5MB')}</span>
                       </div>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Bus Fleet Image (Shown on Bus Page)</label>
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.busFleetImage', 'Bus Fleet Image')}</label>
                     <div className="flex items-center gap-3">
                       {form.busImage ? (
                         <img
@@ -368,10 +379,10 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                       )}
                       <div>
                         <label className="cursor-pointer px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold rounded-xl flex items-center gap-2 transition border border-emerald-200 dark:border-emerald-800 inline-flex">
-                          <FaUpload /> {uploadingBusImage ? 'Uploading...' : 'Upload Bus Image'}
+                          <FaUpload /> {uploadingBusImage ? t('common.uploading', 'Uploading...') : t('buses.uploadBusImage', 'Upload Bus Image')}
                           <input type="file" accept="image/*" onChange={handleBusImageUpload} className="hidden" />
                         </label>
-                        <span className="block text-[10px] text-slate-400 mt-1">Displayed on passenger bus fleet page</span>
+                        <span className="block text-[10px] text-slate-400 mt-1">{t('company.displayedOnFleetPage', 'Displayed on passenger bus fleet page')}</span>
                       </div>
                     </div>
                   </div>
@@ -382,11 +393,11 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
             {/* 2. Company Administrator Account */}
             <div>
               <h3 className="text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-3">
-                2. Company Administrator Account
+                2. {t('company.section2', 'Company Administrator Account')}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Administrator Full Name *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.adminFullName', 'Administrator Full Name')} *</label>
                   <input
                     type="text"
                     placeholder="e.g. Abebe Bikila"
@@ -397,7 +408,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Admin Email Address (Login Email) *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.adminEmail', 'Admin Email Address')} *</label>
                   <input
                     type="email"
                     placeholder="e.g. admin@selambus.et"
@@ -408,7 +419,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Admin Phone Number *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.adminPhone', 'Admin Phone Number')} *</label>
                   <input
                     type="tel"
                     placeholder="e.g. +251 911 234 567"
@@ -419,15 +430,26 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Admin Password *</label>
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">{t('company.adminPassword', 'Admin Password')} *</label>
                   <input
                     type="password"
-                    placeholder="Minimum 8 characters"
+                    placeholder="8+ chars, A-Z, a-z, 0-9, symbol"
                     value={form.adminPassword}
                     onChange={(e) => setForm({ ...form, adminPassword: e.target.value })}
                     required
                     className="w-full text-xs p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none"
                   />
+                  {(() => {
+                    const checks = getPasswordChecks(form.adminPassword);
+                    return (
+                      <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 mt-1 text-[10px] font-semibold">
+                        <span className={checks.minLength ? 'text-emerald-600' : 'text-slate-400'}>{checks.minLength ? '✓' : '•'} 8+ chars</span>
+                        <span className={checks.hasUpperAndLower ? 'text-emerald-600' : 'text-slate-400'}>{checks.hasUpperAndLower ? '✓' : '•'} Upper &amp; lower</span>
+                        <span className={checks.hasNumber ? 'text-emerald-600' : 'text-slate-400'}>{checks.hasNumber ? '✓' : '•'} Number (0–9)</span>
+                        <span className={checks.hasSymbol ? 'text-emerald-600' : 'text-slate-400'}>{checks.hasSymbol ? '✓' : '•'} Special (@#!$)</span>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
@@ -435,7 +457,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
             {/* 3. Payment Methods & Operator Payout Setup */}
             <div>
               <h3 className="text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider mb-3">
-                3. Payment Methods &amp; Operator Payout Setup
+                3. {t('company.section3', 'Payment Methods & Operator Payout Setup')}
               </h3>
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-5 p-3.5 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -455,7 +477,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                       onChange={(e) => setForm({ ...form, cbeEnabled: e.target.checked })}
                       className="w-4 h-4 text-purple-600 rounded border-slate-300 focus:ring-purple-500 cursor-pointer"
                     />
-                    <span>Commercial Bank of Ethiopia (CBE)</span>
+                    <span>Commercial Bank of Ethiopia</span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800 dark:text-slate-200">
                     <input
@@ -464,7 +486,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                       onChange={(e) => setForm({ ...form, chapaEnabled: e.target.checked })}
                       className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
                     />
-                    <span>Chapa Gateway <span className="text-[10px] text-slate-400 font-normal">(Live Mode)</span></span>
+                    <span>Chapa Gateway</span>
                   </label>
                 </div>
 
@@ -472,7 +494,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   {form.telebirrEnabled && (
                     <div>
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                        Telebirr Merchant Phone / Shortcode
+                        {t('company.telebirrMerchantPhone', 'Telebirr Merchant Phone')}
                       </label>
                       <input
                         type="text"
@@ -486,7 +508,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   {form.cbeEnabled && (
                     <div>
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                        CBE Account Number
+                        {t('company.cbeAccountNumber', 'CBE Account Number')}
                       </label>
                       <input
                         type="text"
@@ -500,7 +522,7 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                   {form.chapaEnabled && (
                     <div>
                       <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                        Chapa Live Merchant Key / API Key
+                        {t('company.chapaLiveKey', 'Chapa Live Merchant Key')}
                       </label>
                       <input
                         type="text"
@@ -521,14 +543,14 @@ const CompanyRegisterModal = ({ isOpen, onClose }) => {
                 onClick={() => setForm(initialFormState)}
                 className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
               >
-                Reset Form
+                {t('common.resetForm', 'Reset Form')}
               </button>
               <button
                 type="submit"
                 disabled={loading}
                 className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >
-                {loading ? 'Submitting Registration...' : 'Submit Company Registration'} <FaCheckCircle />
+                {loading ? t('company.submittingRegistration', 'Submitting Registration...') : t('company.submitRegistration', 'Submit Company Registration')} <FaCheckCircle />
               </button>
             </div>
           </form>

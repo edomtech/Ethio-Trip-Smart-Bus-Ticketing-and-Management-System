@@ -188,9 +188,9 @@ const CancelBooking = () => {
 
       {}
       {activeSection === 'cancel' && (
-        <div className="eb-refund-grid">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4.5 min-w-0">
-            <h3 className="m-0 mb-3.5 text-[0.95rem] font-extrabold text-slate-900 dark:text-white">{t('active bookings', 'Active Bookings')} ({activeBookings.length})</h3>
+            <h3 className="m-0 mb-3.5 text-[0.95rem] font-extrabold text-slate-900 dark:text-white">{t('active bookings', 'Active Bookings')}</h3>
             {loading ? <div className="text-center p-8 text-slate-400">{t('Loading...', 'Loading...')}</div>
               : activeBookings.length === 0 ? (
                 <div className="text-center p-8 text-slate-500">
@@ -273,7 +273,7 @@ const CancelBooking = () => {
                   <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl p-2.5 mb-3">
                     <div className="text-[0.7rem] text-emerald-800 dark:text-emerald-300 font-extrabold">{t('estimated refund', 'ESTIMATED REFUND')}</div>
                     <div className="text-[1.2rem] font-black text-emerald-700 dark:text-emerald-300">ETB {est}</div>
-                    <div className="text-[0.67rem] text-emerald-800 dark:text-emerald-400 mt-0.5">{t('After cancelling, use Request Refund tab to submit for admin approval.', 'After cancelling, use "Request Refund" tab to submit for admin approval.')}</div>
+                    <div className="text-[0.67rem] text-emerald-800 dark:text-emerald-400 mt-0.5">{t('estimated refund', 'Estimated Refund')}</div>
                   </div>
                 ) : (
                   <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-2.5 mb-3">
@@ -285,7 +285,7 @@ const CancelBooking = () => {
                   type="text"
                   value={reason}
                   onChange={e => setReason(e.target.value)}
-                  placeholder={t('reason (optional)', 'Reason (optional)')}
+                  placeholder={t('reason', 'Reason')}
                   className="w-full py-2 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-[0.8rem] box-border mb-2.5 outline-none"
                 />
                 <div className="flex flex-col gap-2">
@@ -317,16 +317,14 @@ const CancelBooking = () => {
 
       {}
       {activeSection === 'refund' && (
-        <div className="eb-refund-grid">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4.5 min-w-0">
-            <h3 className="m-0 mb-1 text-[0.95rem] font-extrabold text-slate-900 dark:text-white">{t('eligible for refund', 'Eligible for Refund')} ({cancelledPaidBookings.length})</h3>
-            <p className="m-0 mb-3.5 text-[0.77rem] text-slate-500 dark:text-slate-400">{t('Cancelled paid bookings. Select one to submit a refund request to the company admin.', 'Cancelled paid bookings. Select one to submit a refund request to the company admin.')}</p>
+            <h3 className="m-0 mb-3.5 text-[0.95rem] font-extrabold text-slate-900 dark:text-white">{t('eligible for refund', 'Eligible for Refund')}</h3>
             {loading ? <div className="text-center p-8 text-slate-400">{t('Loading...', 'Loading...')}</div>
               : cancelledPaidBookings.length === 0 ? (
                 <div className="text-center p-9 text-slate-500">
                   <FaCheckCircle className="text-3xl text-emerald-600 dark:text-emerald-400 mb-2 mx-auto" />
                   <p className="font-bold m-0 mb-1">{t('no pending refunds.', 'No pending refunds eligible.')}</p>
-                  <p className="text-[0.77rem] m-0 text-slate-400">{t('Cancel a paid booking first, or check Refund Status tab.', 'Cancel a paid booking first, or check Refund Status tab.')}</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2.5">
@@ -366,12 +364,9 @@ const CancelBooking = () => {
 
             {expiredRefundBookings.length > 0 && (
               <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                <div className="text-xs font-bold text-amber-700 dark:text-amber-400 mb-1.5 flex items-center gap-1.5">
-                  <FaExclamationTriangle /> Past Trip Date ({expiredRefundBookings.length})
+                <div className="text-xs font-bold text-amber-700 dark:text-amber-400 mb-2 flex items-center gap-1.5">
+                  <FaExclamationTriangle /> Past Trip Date
                 </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2.5">
-                  Refund requests are only functional up to the scheduled departure day. These bookings have already passed their trip date:
-                </p>
                 <div className="space-y-1.5 opacity-75">
                   {expiredRefundBookings.map((bk) => (
                     <div key={bk._id} className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800 text-xs flex justify-between items-center border border-slate-200 dark:border-slate-700">
@@ -379,7 +374,7 @@ const CancelBooking = () => {
                         {bk.ticketNumber} · {bk.schedule?.route?.from || 'Origin'} → {bk.schedule?.route?.to || 'Dest'}
                       </span>
                       <span className="text-[11px] text-red-500 font-bold">
-                        Trip date passed ({bk.schedule?.date || 'Past date'})
+                        {bk.schedule?.date || 'Past date'}
                       </span>
                     </div>
                   ))}
@@ -426,7 +421,6 @@ const CancelBooking = () => {
                 <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl p-2.5 mb-3">
                   <div className="text-[0.7rem] text-amber-800 dark:text-amber-300 font-extrabold">{t('refund amount', 'REFUND AMOUNT')}</div>
                   <div className="text-[1.3rem] font-black text-amber-600 dark:text-amber-400">ETB {est}</div>
-                  <div className="text-[0.67rem] text-amber-700 dark:text-amber-400 mt-0.5">{t('Admin will review. Funds returned to original payment method.', 'Admin will review. Funds returned to original payment method.')}</div>
                 </div>
                 <textarea
                   value={refundReason}
@@ -465,14 +459,12 @@ const CancelBooking = () => {
       {}
       {activeSection === 'status' && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4.5 min-w-0">
-          <h3 className="m-0 mb-1 text-[0.95rem] font-extrabold text-slate-900 dark:text-white">{t('my refund requests', 'My Refund Requests')} ({myRefunds.length})</h3>
-          <p className="m-0 mb-3.5 text-[0.77rem] text-slate-500 dark:text-slate-400">{t('Track all your refund requests below.', 'Track all your refund requests below.')}</p>
+          <h3 className="m-0 mb-3.5 text-[0.95rem] font-extrabold text-slate-900 dark:text-white">{t('my refund requests', 'My Refund Requests')}</h3>
           {loading ? <div className="text-center p-8 text-slate-400">{t('Loading...', 'Loading...')}</div>
             : myRefunds.length === 0 ? (
               <div className="text-center p-10 text-slate-500">
                 <FaClock className="text-3xl text-slate-400 mb-2 mx-auto" />
                 <p className="font-bold m-0 mb-1">{t('no refund requests yet.', 'No refund requests yet.')}</p>
-                <p className="text-[0.77rem] m-0 text-slate-400">{t('Cancel a paid booking then submit a refund request.', 'Cancel a paid booking then submit a refund request.')}</p>
               </div>
             ) : (
               <div className="overflow-x-auto">

@@ -5,31 +5,7 @@ import jsPDF from 'jspdf';
 import { toast } from 'react-toastify';
 import { useTranslation } from '../i18n';
 import { ticketAPI } from '../utils/api';
-
-const convertSvgToPng = (svgEl) => {
-  return new Promise((resolve) => {
-    try {
-      const xml = new XMLSerializer().serializeToString(svgEl);
-      const svg64 = btoa(unescape(encodeURIComponent(xml)));
-      const image64 = 'data:image/svg+xml;base64,' + svg64;
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 300;
-        canvas.height = 300;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, 300, 300);
-        ctx.drawImage(img, 0, 0, 300, 300);
-        resolve(canvas.toDataURL('image/png'));
-      };
-      img.onerror = () => resolve(null);
-      img.src = image64;
-    } catch {
-      resolve(null);
-    }
-  });
-};
+import { convertSvgToPng } from '../utils/svgToPng';
 
 const TicketModal = ({ booking, onClose }) => {
   const { t } = useTranslation();
@@ -148,6 +124,7 @@ const TicketModal = ({ booking, onClose }) => {
   const busNumber = schedule?.bus?.busNumber || legData.bus?.busNumber || 'B001';
   const depTime = schedule?.departureTime || legData.departureTime || (isOutbound ? '06:00 AM' : '02:00 PM');
   const arrTime = schedule?.arrivalTime || (isOutbound ? '01:00 PM' : '08:00 PM');
+  const boardingPlace = schedule?.boardingTerminal || schedule?.pickupStation || legData?.boardingTerminal || '';
   const rawDate = schedule?.date || legData.date || booking.schedule?.date || booking.date || booking.travelDate;
   const depDate = rawDate || new Date().toISOString().split('T')[0];
 
@@ -186,7 +163,7 @@ const TicketModal = ({ booking, onClose }) => {
       const d = new Date(depDate);
       if (!isNaN(d.getTime())) {
         const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        return `${depDate} (${days[d.getDay()]})`;
+        return `${depDate} · ${days[d.getDay()]}`;
       }
     } catch {
     }
@@ -199,7 +176,7 @@ const TicketModal = ({ booking, onClose }) => {
     `PASSENGER: ${resolvedPassengerName}`,
     `OPERATOR: ${operatorName}`,
     `ROUTE: ${routeFrom} -> ${routeTo}`,
-    `BUS: ${busType} (${busNumber})`,
+    `BUS: ${busType} · ${busNumber}`,
     `SEAT: ${qrSeat}`,
     `DATE: ${formattedDate}`,
     `TIME: ${depTime}`,
@@ -232,6 +209,7 @@ const TicketModal = ({ booking, onClose }) => {
       ['Bus', ticketData.bus],
       ['Bus Number', ticketData.busNumber],
       ['Route', `${ticketData.from} -> ${ticketData.to}`],
+      ...(ticketData.boardingTerminal ? [['Boarding Terminal', ticketData.boardingTerminal]] : []),
       ['Date', ticketData.date],
       ['Departure Time', ticketData.time],
       ['Seat No', ticketData.seat],
@@ -294,6 +272,7 @@ const TicketModal = ({ booking, onClose }) => {
         busNumber: schedule?.bus?.busNumber || 'B001',
         from: outboundFrom,
         to: outboundTo,
+        boardingTerminal: booking.schedule?.boardingTerminal || booking.outboundLeg?.schedule?.boardingTerminal || '',
         date: booking.outboundLeg?.date || booking.schedule?.date || depDate,
         time: booking.outboundLeg?.departureTime || booking.schedule?.departureTime || depTime,
         seat: Array.isArray(booking.outboundLeg?.seats || booking.selectedSeats) ? (booking.outboundLeg?.seats || booking.selectedSeats).join(', ') : seats,
@@ -314,6 +293,7 @@ const TicketModal = ({ booking, onClose }) => {
           busNumber: booking.returnLeg?.schedule?.bus?.busNumber || 'B002',
           from: returnFrom,
           to: returnTo,
+          boardingTerminal: booking.returnLeg?.schedule?.boardingTerminal || '',
           date: booking.returnLeg?.date || booking.returnLeg?.schedule?.date || depDate,
           time: booking.returnLeg?.departureTime || booking.returnLeg?.schedule?.departureTime || '02:00 PM',
           seat: Array.isArray(booking.returnLeg?.seats) ? booking.returnLeg.seats.join(', ') : seats,
@@ -341,10 +321,11 @@ const TicketModal = ({ booking, onClose }) => {
     { label: t('bus type', 'Bus Type'), value: busType },
     { label: t('bus number', 'Bus Number'), value: busNumber },
     { label: t('route', 'Route'), value: `${routeFrom} -> ${routeTo}` },
+    ...(boardingPlace ? [{ label: t('schedule.boardingTerminal', 'Boarding Terminal'), value: boardingPlace }] : []),
     { label: t('date', 'Date'), value: formattedDate },
     { label: t('departure time', 'Departure Time'), value: depTime },
     { label: t('arrival time', 'Arrival Time'), value: arrTime },
-    { label: t('seat(s)', 'Seat No'), value: seats },
+    { label: t('seat', 'Seat No'), value: seats },
     { label: t('Leg Fare', 'Leg Fare'), value: `${currentPrice} ETB` },
     { label: t('total amount', 'Total Booking Fare'), value: `${totalPrice} ETB` },
     { label: t('status', 'Payment Status'), value: (paymentStatus || 'PAID').toString().toUpperCase() },
@@ -451,7 +432,7 @@ const TicketModal = ({ booking, onClose }) => {
               onClick={handleDownloadPDF}
               className="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/25 transition cursor-pointer"
             >
-              <FaDownload /> {isRoundTrip ? t('download ticket', 'Download Both (PDF)') : t('download ticket', 'Download E-Ticket')}
+              <FaDownload /> {isRoundTrip ? t('download ticket', 'Download Both PDF') : t('download ticket', 'Download E-Ticket')}
             </button>
             <button
               type="button"

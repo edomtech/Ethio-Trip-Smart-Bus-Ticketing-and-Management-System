@@ -250,9 +250,6 @@ const StaffRefundApprovals = ({ onNavigateToMessages }) => {
           <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2.5">
             <FaExchangeAlt className="text-emerald-600" /> Admin Refund Approvals
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            View admin-approved refunds and ask passengers which payment method (Telebirr, CBE, Bank) they prefer for disbursement.
-          </p>
         </div>
         <button
           type="button"
@@ -329,9 +326,6 @@ const StaffRefundApprovals = ({ onNavigateToMessages }) => {
                 <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                   <FaEnvelope className="text-emerald-600" /> Ask Passenger Payment Method
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Sends an email inquiry to the passenger's registered email address.
-                </p>
               </div>
               <button
                 type="button"
@@ -344,17 +338,17 @@ const StaffRefundApprovals = ({ onNavigateToMessages }) => {
 
             <div className="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-3 mb-4 text-xs space-y-1.5 border border-slate-200 dark:border-slate-700">
               <div className="flex justify-between">
-                <span className="text-slate-500">Passenger:</span>
+                <span className="text-slate-500">{t('agent.passengerLabel', 'Passenger:')}</span>
                 <span className="font-bold text-slate-900 dark:text-white">{selectedItem.passengerName}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Recipient Email:</span>
-                <span className="font-mono font-bold text-emerald-600">{selectedItem.passengerEmail || 'None'}</span>
+                <span className="text-slate-500">{t('agent.recipientEmailLabel', 'Recipient Email:')}</span>
+                <span className="font-mono font-bold text-emerald-600">{selectedItem.passengerEmail || t('common.none', 'None')}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Ticket & Refund:</span>
+                <span className="text-slate-500">{t('agent.ticketAndRefundLabel', 'Ticket & Refund:')}</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {selectedItem.ticketNumber} — ETB {selectedItem.refundAmount}
+                  {selectedItem.ticketNumber} — {t('common.etb', 'ETB')} {selectedItem.refundAmount}
                 </span>
               </div>
             </div>
@@ -387,7 +381,7 @@ const StaffRefundApprovals = ({ onNavigateToMessages }) => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mb-1">
-                  Message Content (Passenger will receive this in email)
+                  Message Content
                 </label>
                 <textarea
                   rows={8}

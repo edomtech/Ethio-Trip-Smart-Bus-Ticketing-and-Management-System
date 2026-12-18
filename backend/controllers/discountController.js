@@ -54,9 +54,29 @@ const getPublicDiscounts = async (req, res, next) => {
   }
 };
 
+const getActiveDiscountsByCompany = async (req, res, next) => {
+  try {
+    const discounts = await discountService.getActiveDiscountsByCompany(req.params.companyId);
+    res.json(discounts);
+  } catch (err) {
+    next(err);
+  }
+};
+
+const validateDiscount = async (req, res, next) => {
+  try {
+    const result = await discountService.validateDiscount(req.body);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getDiscounts,
   getPublicDiscounts,
+  getActiveDiscountsByCompany,
+  validateDiscount,
   createDiscount,
   updateDiscount,
   toggleDiscount,

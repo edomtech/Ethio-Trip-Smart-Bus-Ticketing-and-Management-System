@@ -1,7 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
-import { resolveDuration } from '../components/ui/ToastContainer';
-import { resolveToastPayload, resolveToastVariant } from '../components/ui/Toast';
+import ToastIcon, { resolveToastPayload } from '../components/ui/Toast';
 import { MESSAGES } from '../constants/messages';
 import ConfirmModal from '../components/ui/ConfirmModal';
 
@@ -112,30 +111,39 @@ export const toSafeNotification = (error, fallback) => {
   return base;
 };
 
-const ToastBody = ({ title, description }) => (
-  <div className="et-toast__body">
-    <span className="et-toast__title">{title}</span>
-    {description ? <span className="et-toast__description">{description}</span> : null}
+const renderToastBody = (type, title, description) => (
+  <div className="flex items-start gap-2.5 text-left">
+    <ToastIcon type={type} className="text-base mt-0.5 shrink-0" />
+    <div className="min-w-0">
+      {title && <div className="font-bold text-xs leading-snug">{title}</div>}
+      {description && <div className="text-[11px] opacity-90 mt-0.5 leading-snug">{description}</div>}
+    </div>
   </div>
 );
+
+const dispatchToast = (type, input, options = {}) => {
+  const { title, description } = resolveToastPayload(
+    typeof input === 'function' ? input() : input
+  );
+  if (!title && !description) return null;
+
+  const toastType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+  return toast[toastType](renderToastBody(toastType, title, description), {
+    icon: false,
+    ...options,
+  });
+};
 
 export function NotificationProvider({ children }) {
   const [confirmState, setConfirmState] = useState(null);
   const confirmResolver = useRef(null);
-  const pendingLoaders = useRef(new Map());
 
-  const dismiss = useCallback(() => {}, []);
+  const dismiss = useCallback((id) => toast.dismiss(id), []);
 
-  const dismissByType = useCallback(() => {}, []);
+  const dismissByType = useCallback(() => toast.dismiss(), []);
 
   const push = useCallback((type, input, options = {}) => {
-    const { title, description } = resolveToastPayload(
-      typeof input === 'function' ? input() : input
-    );
-    if (import.meta.env?.DEV && (title || description)) {
-      console.log(`[Notification:${type}]`, title, description);
-    }
-    return null;
+    return dispatchToast(type, input, options);
   }, []);
 
   const success = useCallback((input, options) => push('success', input, options), [push]);
@@ -143,9 +151,22 @@ export function NotificationProvider({ children }) {
   const warning = useCallback((input, options) => push('warning', input, options), [push]);
   const info = useCallback((input, options) => push('info', input, options), [push]);
 
-  const loading = useCallback(() => 'loading-id', []);
+  const loading = useCallback((input, options = {}) => {
+    const { title, description } = resolveToastPayload(input || 'Please wait...');
+    return toast.loading(renderToastBody('info', title || 'Please Wait', description), options);
+  }, []);
 
-  const loadingDone = useCallback(() => {}, []);
+  const loadingDone = useCallback((toastId, type = 'success', input) => {
+    if (!toastId) return;
+    const { title, description } = resolveToastPayload(input);
+    const toastType = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    toast.update(toastId, {
+      render: renderToastBody(toastType, title, description),
+      type: toastType,
+      isLoading: false,
+      autoClose: 4000,
+    });
+  }, []);
 
   const notifyError = useCallback(
     (caught, fallback, options) => {
@@ -254,7 +275,7 @@ export const useNotification = () => {
 };
 
 const pushGlobal = (type, input, options) => {
-  return null;
+  return dispatchToast(type, input, options);
 };
 
 

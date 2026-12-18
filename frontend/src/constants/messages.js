@@ -15,18 +15,20 @@ export const MESSAGES = {
   },
 
   registration: {
-    fullNameRequired: msg('Full Name Required', 'Please enter your full name.'),
-    fullNameInvalid: msg('Invalid Full Name', 'Please enter a valid full name.'),
+    fullNameRequired: msg('Full Name Required', 'Please enter your first and last name.'),
+    fullNameInvalid: msg('Invalid Full Name', 'Please enter both first name and last name using letters only.'),
+    genderRequired: msg('Gender Required', 'Please select Male or Female.'),
     emailRequired: msg('Email Required', 'Please enter your email address.'),
     emailInvalid: msg('Invalid Email', 'Please enter a valid email address.'),
     emailRegistered: msg('Email Already Registered', 'An account with this email already exists. Please sign in instead.'),
-    phoneRequired: msg('Phone Number Required', 'Please enter your phone number.'),
-    phoneInvalid: msg('Invalid Phone Number', 'Please enter a valid Ethiopian phone number.'),
+    countryRequired: msg('Country Required', 'Please select your country.'),
+    phoneRequired: msg('Phone Number Required', 'Please enter your Ethiopian phone number.'),
+    phoneInvalid: msg('Invalid Ethiopian Phone', 'Please enter a valid Ethiopian mobile number (+251 9XXXXXXXX or +251 7XXXXXXXX).'),
     nationalIdRequired: msg('National ID Required', 'Please enter your National ID number.'),
-    nationalIdInvalid: msg('Invalid National ID', 'Please enter a valid National ID number.'),
+    nationalIdInvalid: msg('Invalid National ID', 'National ID must contain numbers only.'),
     passwordRequired: msg('Password Required', 'Please create a password.'),
     passwordTooShort: msg('Password Too Short', 'Your password must contain at least 8 characters.'),
-    passwordWeak: msg('Weak Password', 'Please include both letters and numbers to strengthen your password.'),
+    passwordWeak: msg('Weak Password', 'Password must include uppercase & lowercase letters, a number (0–9), and a special symbol (e.g. @, #, !, $).'),
     confirmRequired: msg('Confirm Password', 'Please confirm your password.'),
     passwordsDontMatch: msg("Passwords Don't Match", 'Please make sure both passwords are the same.'),
     termsRequired: msg('Terms Required', 'Please accept the terms and conditions to continue.'),
@@ -80,7 +82,7 @@ export const MESSAGES = {
   },
 
   seatHold: {
-    created: msg('Seat Reserved Temporarily', 'Your selected seat is being held for 10 minutes while you complete payment.'),
+    created: msg('Seat Reserved Temporarily', 'Your selected seat is being held for 15 minutes (or 1 minute if within 10 minutes of departure) while you complete payment.'),
     expired: msg('Seat Hold Expired', 'Your seat reservation has expired. Please select a seat again.'),
   },
 
@@ -293,6 +295,6 @@ export const MESSAGES = {
 };
 
 export const PASSWORD_MIN_LENGTH = 8;
-export const SEAT_HOLD_MINUTES = 10;
+export const SEAT_HOLD_MINUTES = 15;
 
 export default MESSAGES;

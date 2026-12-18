@@ -1,18 +1,62 @@
 import React, { useState, useEffect } from 'react';
-import { FaPlus, FaEdit, FaTrash, FaTimes, FaSave, FaUserShield, FaCalendarAlt } from 'react-icons/fa';
+import { FaPlus, FaEdit, FaTrash, FaTimes, FaSave, FaUserShield, FaMapMarkerAlt } from 'react-icons/fa';
 import { scheduleAPI, busAPI, routeAPI, userAPI } from '../../../utils/api';
 import DataTable from '../../../components/DataTable';
 import { useNotification } from '../../../contexts/NotificationContext';
 import { MESSAGES } from '../../../constants/messages';
 import { useTranslation } from '../../../i18n';
 
+const TERMINAL_SUGGESTIONS = [
+  'Autobus Tera Mercato Terminal',
+  'Lamberet Bus Terminal',
+  'Meskel Square Main Terminal',
+  'Kaliti Bus Terminal',
+  'Ayer Tena Bus Terminal',
+  'Kality South Bus Station',
+  'Bole Medhanialem Station',
+  'Main City Bus Terminal',
+];
+
+const splitTimeAndPeriod = (val, defaultPeriod = 'AM') => {
+  if (!val || typeof val !== 'string') return { clock: '', period: defaultPeriod };
+  const trimmed = val.trim().toUpperCase();
+  const match = trimmed.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+  if (!match) return { clock: trimmed.replace(/\s*(AM|PM)\s*$/i, '').trim(), period: defaultPeriod };
+  let hours = parseInt(match[1], 10);
+  const minutes = match[2];
+  let period = match[3] ? match[3].toUpperCase() : null;
+  if (!period) {
+    period = hours >= 12 ? 'PM' : 'AM';
+  }
+  hours = hours % 12 || 12;
+  return { clock: `${String(hours).padStart(2, '0')}:${minutes}`, period };
+};
+
+const isValid12HourClock = (clock) => /^(0?[1-9]|1[0-2]):[0-5]\d$/.test(String(clock || '').trim());
+
+const formatClockInput = (raw) => {
+  const cleaned = String(raw || '').replace(/[^\d:]/g, '');
+  if (cleaned.includes(':')) {
+    const [h, m = ''] = cleaned.split(':');
+    return `${h.slice(0, 2)}:${m.slice(0, 2)}`;
+  }
+  const digits = cleaned.slice(0, 4);
+  if (digits.length >= 3) {
+    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+  }
+  return digits;
+};
+
 const EMPTY = {
   tripId: '',
   busId: '',
   routeId: '',
+  boardingTerminal: '',
   date: '',
-  departureTime: '',
-  arrivalTime: '',
+  departureClock: '',
+  departurePeriod: 'AM',
+  arrivalClock: '',
+  arrivalPeriod: 'PM',
   price: '',
   assignedConductor: '',
 };
@@ -59,13 +103,18 @@ const AdminSchedules = () => {
   };
 
   const openEdit = (s) => {
+    const dep = splitTimeAndPeriod(s.departureTime, 'AM');
+    const arr = splitTimeAndPeriod(s.arrivalTime, 'PM');
     setForm({
       tripId: s.tripId || '',
       busId: s.bus?._id || '',
       routeId: s.route?._id || '',
+      boardingTerminal: s.boardingTerminal || s.pickupStation || '',
       date: s.date,
-      departureTime: s.departureTime,
-      arrivalTime: s.arrivalTime,
+      departureClock: dep.clock,
+      departurePeriod: dep.period,
+      arrivalClock: arr.clock,
+      arrivalPeriod: arr.period,
       price: s.price,
       assignedConductor: s.assignedConductor?._id || s.assignedConductor || '',
     });
@@ -82,12 +131,20 @@ const AdminSchedules = () => {
       notify.warning(MESSAGES.schedule.departureRequired);
       return;
     }
+    if (!form.boardingTerminal?.trim()) {
+      notify.warning({ title: 'Boarding Place Required', description: 'Please specify the beginning terminal or boarding place where passengers board the bus.' });
+      return;
+    }
     if (!form.date) {
       notify.warning(MESSAGES.schedule.dateRequired);
       return;
     }
-    if (!form.departureTime) {
-      notify.warning(MESSAGES.schedule.timeRequired);
+    if (!form.departureClock?.trim() || !isValid12HourClock(form.departureClock)) {
+      notify.warning({ title: 'Valid Departure Time Required', description: 'Please enter departure time in HH:MM format (e.g. 06:00) and choose AM or PM.' });
+      return;
+    }
+    if (!form.arrivalClock?.trim() || !isValid12HourClock(form.arrivalClock)) {
+      notify.warning({ title: 'Valid Arrival Time Required', description: 'Please enter arrival time in HH:MM format (e.g. 02:30) and choose AM or PM.' });
       return;
     }
     if (!form.price || Number(form.price) <= 0) {
@@ -95,11 +152,23 @@ const AdminSchedules = () => {
       return;
     }
 
+    const padClock = (c) => {
+      const [h, m] = String(c).trim().split(':');
+      return `${String(Number(h)).padStart(2, '0')}:${m}`;
+    };
+
     setSaving(true);
     try {
       const payload = {
-        ...form,
         tripId: form.tripId?.trim() || `TRP-${Math.floor(1000 + Math.random() * 9000)}`,
+        busId: form.busId,
+        routeId: form.routeId,
+        boardingTerminal: form.boardingTerminal,
+        date: form.date,
+        departureTime: `${padClock(form.departureClock)} ${form.departurePeriod || 'AM'}`,
+        arrivalTime: `${padClock(form.arrivalClock)} ${form.arrivalPeriod || 'PM'}`,
+        price: form.price,
+        assignedConductor: form.assignedConductor,
       };
       if (modal === 'add') {
         await scheduleAPI.create(payload);
@@ -148,9 +217,10 @@ const AdminSchedules = () => {
     const q = searchTerm.toLowerCase();
     const tripMatch = (s.tripId || '').toLowerCase().includes(q);
     const routeMatch = `${s.route?.from || ''} ${s.route?.to || ''}`.toLowerCase().includes(q);
+    const terminalMatch = (s.boardingTerminal || '').toLowerCase().includes(q);
     const busMatch = (s.bus?.busNumber || '').toLowerCase().includes(q);
     const conductorMatch = (s.assignedConductor?.name || '').toLowerCase().includes(q);
-    return tripMatch || routeMatch || busMatch || conductorMatch;
+    return tripMatch || routeMatch || terminalMatch || busMatch || conductorMatch;
   });
 
   const columns = [
@@ -163,11 +233,15 @@ const AdminSchedules = () => {
       ),
     },
     {
-      header: t('route', 'Route'),
+      header: t('route', 'Route & Boarding Place'),
       render: (s) => (
         <div>
           <div className="font-extrabold text-slate-900">{t(s.route?.from, s.route?.from)} → {t(s.route?.to, s.route?.to)}</div>
-          <div className="text-[0.72rem] text-slate-500">{s.route?.duration}</div>
+          <div className="text-[0.72rem] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5">
+            <FaMapMarkerAlt className="text-[10px] shrink-0" />
+            <span>{s.boardingTerminal || t('admin.terminalNotSet', 'Main Terminal')}</span>
+          </div>
+          <div className="text-[0.7rem] text-slate-500">{s.route?.duration}</div>
         </div>
       ),
     },
@@ -265,7 +339,7 @@ const AdminSchedules = () => {
 
       {modal && (
         <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-[1000] p-4 sm:p-5 backdrop-blur-[2px]">
-          <div className="bg-white rounded-[18px] w-full max-w-[520px] overflow-hidden shadow-2xl">
+          <div className="bg-white rounded-[18px] w-full max-w-[560px] max-h-[92vh] overflow-y-auto shadow-2xl">
             <div className="bg-gradient-to-br from-eb-green to-[#046623] py-[18px] px-[22px] flex justify-between items-center text-white">
               <div>
                 <div className="text-[#FCDD09] text-[0.7rem] font-extrabold uppercase">
@@ -286,7 +360,7 @@ const AdminSchedules = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                    {t('trip identifier (trip id)', 'Trip Identifier (Trip ID)')}
+                    {t('trip id', 'Trip ID')}
                   </label>
                   <input
                     type="text"
@@ -308,7 +382,7 @@ const AdminSchedules = () => {
                     <option value="">{t('choose conductor', 'Unassigned Conductor')}</option>
                     {conductors.map((c) => (
                       <option key={c._id} value={c._id}>
-                        {c.name} ({c.phone || c.email})
+                        {c.name}
                       </option>
                     ))}
                   </select>
@@ -352,7 +426,7 @@ const AdminSchedules = () => {
                   <option value="">{t('choose route', 'Select your company route...')}</option>
                   {routes.map((r) => (
                     <option key={r._id} value={r._id}>
-                      {t(r.from, r.from)} → {t(r.to, r.to)} ({r.duration})
+                      {t(r.from, r.from)} → {t(r.to, r.to)}
                     </option>
                   ))}
                 </select>
@@ -361,6 +435,29 @@ const AdminSchedules = () => {
                     ⚠️ No routes found for your company. Please add a route in the Routes tab first.
                   </p>
                 )}
+              </div>
+
+              <div>
+                <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
+                  {t('schedule.boardingTerminal', 'Boarding Place')} *
+                </label>
+                <div className="relative flex items-center">
+                  <FaMapMarkerAlt className="absolute left-3 text-eb-green text-xs pointer-events-none" />
+                  <input
+                    type="text"
+                    list="ethiotrip-terminals"
+                    value={form.boardingTerminal}
+                    onChange={(e) => setForm({ ...form, boardingTerminal: e.target.value })}
+                    placeholder="e.g. Lamberet Bus Terminal, Meskel Square, Autobus Tera"
+                    required
+                    className="w-full py-2 pl-8 pr-3 border-[1.5px] border-slate-200 rounded-lg text-[0.9rem] outline-none focus:border-eb-green"
+                  />
+                  <datalist id="ethiotrip-terminals">
+                    {TERMINAL_SUGGESTIONS.map((term) => (
+                      <option key={term} value={term} />
+                    ))}
+                  </datalist>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -381,32 +478,59 @@ const AdminSchedules = () => {
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
                     {t('departure', 'Departure')} *
                   </label>
-                  <input
-                    type="text"
-                    value={form.departureTime}
-                    onChange={(e) => setForm({ ...form, departureTime: e.target.value })}
-                    placeholder=""
-                    required
-                    className="w-full py-2 px-3 border-[1.5px] border-slate-200 rounded-lg text-[0.85rem] outline-none focus:border-eb-green"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={form.departureClock}
+                      onChange={(e) => setForm({ ...form, departureClock: formatClockInput(e.target.value) })}
+                      placeholder="06:00"
+                      maxLength={5}
+                      required
+                      className="w-full py-2 px-2.5 border-[1.5px] border-slate-200 rounded-lg text-[0.85rem] font-semibold outline-none focus:border-eb-green"
+                    />
+                    <select
+                      aria-label="Departure AM or PM"
+                      value={form.departurePeriod}
+                      onChange={(e) => setForm({ ...form, departurePeriod: e.target.value })}
+                      className="py-2 px-2 border-[1.5px] border-slate-200 rounded-lg text-[0.85rem] font-bold bg-white outline-none focus:border-eb-green cursor-pointer shrink-0"
+                    >
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
                     {t('arrival', 'Arrival')} *
                   </label>
-                  <input
-                    type="text"
-                    value={form.arrivalTime}
-                    onChange={(e) => setForm({ ...form, arrivalTime: e.target.value })}
-                    placeholder=""
-                    className="w-full py-2 px-3 border-[1.5px] border-slate-200 rounded-lg text-[0.85rem] outline-none focus:border-eb-green"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={form.arrivalClock}
+                      onChange={(e) => setForm({ ...form, arrivalClock: formatClockInput(e.target.value) })}
+                      placeholder="02:30"
+                      maxLength={5}
+                      required
+                      className="w-full py-2 px-2.5 border-[1.5px] border-slate-200 rounded-lg text-[0.85rem] font-semibold outline-none focus:border-eb-green"
+                    />
+                    <select
+                      aria-label="Arrival AM or PM"
+                      value={form.arrivalPeriod}
+                      onChange={(e) => setForm({ ...form, arrivalPeriod: e.target.value })}
+                      className="py-2 px-2 border-[1.5px] border-slate-200 rounded-lg text-[0.85rem] font-bold bg-white outline-none focus:border-eb-green cursor-pointer shrink-0"
+                    >
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
               <div>
                 <label className="text-[0.75rem] font-bold text-slate-500 block mb-1">
-                  {t('base ticket fare (etb)', 'Base Ticket Fare (ETB)')} *
+                  {t('base ticket fare', 'Base Ticket Fare ETB')} *
                 </label>
                 <input
                   type="number"

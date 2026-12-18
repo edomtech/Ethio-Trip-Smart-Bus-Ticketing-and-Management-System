@@ -3,9 +3,7 @@ const SupportTicket = require('../models/SupportTicket');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
 const Booking = require('../models/Booking');
-
-const isSuper = (user) => user && (user.role === 'super_admin' || (user.role === 'admin' && !user.companyId));
-const getCompId = (user) => (user?.companyId?._id ? user.companyId._id.toString() : user?.companyId ? user.companyId.toString() : null);
+const { isSuperAdmin: isSuper, getCompanyId: getCompId } = require('../services/tenantScope');
 
 
 const assertTicketAccess = (user, ticket) => {

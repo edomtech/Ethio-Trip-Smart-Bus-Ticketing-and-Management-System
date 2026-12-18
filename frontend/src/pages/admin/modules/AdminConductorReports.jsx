@@ -63,7 +63,7 @@ const AdminConductorReports = () => {
       <DataTable
         columns={[
           {
-            header: t('conductor.dateTime', 'Date / Time'),
+            header: t('conductor.dateTime', 'Date & Time'),
             render: (r) => (
               <span className="text-[0.8rem] text-slate-500 whitespace-nowrap">
                 {new Date(r.createdAt).toLocaleString()}
@@ -91,7 +91,7 @@ const AdminConductorReports = () => {
             ),
           },
           {
-            header: t('conductor.passengerTicket', 'Passenger / Ticket'),
+            header: t('conductor.passengerTicket', 'Passenger & Ticket'),
             render: (r) => (
               <div>
                 <div className="font-semibold">{r.passengerName || '—'}</div>
@@ -205,7 +205,7 @@ const AdminConductorReports = () => {
 
               <div>
                 <label className="block font-bold text-[0.82rem] mb-1.5">
-                  {t('conductor.resolutionNotes', 'Resolution Notes / Action Taken')}:
+                  {t('conductor.resolutionNotes', 'Resolution Notes')}:
                 </label>
                 <textarea
                   rows={3}

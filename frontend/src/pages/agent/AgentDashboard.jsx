@@ -760,7 +760,7 @@ const AgentDashboard = () => {
                       </div>
                       <div>
                         <div className="text-[0.82rem] font-extrabold text-slate-900">{t('agent.newBookingCreated', 'New booking created')}</div>
-                        <div className="text-[0.72rem] text-slate-500 mt-0.5">Addis Ababa → Bahir Dar • 2 Seats</div>
+                        <div className="text-[0.72rem] text-slate-500 mt-0.5">{t('cities.addisAbaba', 'Addis Ababa')} → {t('cities.bahirDar', 'Bahir Dar')} • 2 {t('common.seats', 'Seats')}</div>
                       </div>
                     </div>
 
@@ -772,7 +772,7 @@ const AgentDashboard = () => {
                       </div>
                       <div>
                         <div className="text-[0.82rem] font-extrabold text-slate-900">{t('agent.bookingVerified', 'Booking verified')}</div>
-                        <div className="text-[0.72rem] text-slate-500 mt-0.5">BK-250831-001 verified successfully</div>
+                        <div className="text-[0.72rem] text-slate-500 mt-0.5">BK-250831-001 {t('agent.verifiedSuccessfully', 'verified successfully')}</div>
                       </div>
                     </div>
 
@@ -784,7 +784,7 @@ const AgentDashboard = () => {
                       </div>
                       <div>
                         <div className="text-[0.82rem] font-extrabold text-slate-900">{t('agent.pendingVerification', 'Pending verification')}</div>
-                        <div className="text-[0.72rem] text-slate-500 mt-0.5">Addis Ababa → Hawassa • 1 Seat</div>
+                        <div className="text-[0.72rem] text-slate-500 mt-0.5">{t('cities.addisAbaba', 'Addis Ababa')} → {t('cities.hawassa', 'Hawassa')} • 1 {t('common.seat', 'Seat')}</div>
                       </div>
                     </div>
 
@@ -795,7 +795,7 @@ const AgentDashboard = () => {
                       </div>
                       <div>
                         <div className="text-[0.82rem] font-extrabold text-slate-900">{t('agent.bookingCancelled', 'Booking cancelled')}</div>
-                        <div className="text-[0.72rem] text-slate-500 mt-0.5">Addis Ababa → Jimma • 2 Seats</div>
+                        <div className="text-[0.72rem] text-slate-500 mt-0.5">{t('cities.addisAbaba', 'Addis Ababa')} → {t('cities.jimma', 'Jimma')} • 2 {t('common.seats', 'Seats')}</div>
                       </div>
                     </div>
                   </div>

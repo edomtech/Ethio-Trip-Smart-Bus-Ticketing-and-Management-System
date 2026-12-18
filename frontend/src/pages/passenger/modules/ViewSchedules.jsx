@@ -13,10 +13,9 @@ import TicketModal from '../../../components/TicketModal';
 import { CompanyLogoBadge } from './BusSearch';
 import { useTranslation } from '../../../i18n';
 
-const CITIES = [
-  'All Cities', 'Addis Ababa', 'Dire Dawa', 'Mekelle', 'Hawassa',
-  'Bahir Dar', 'Gondar', 'Jimma', 'Jijiga', 'Adama', 'Dessie', 'Arba Minch', 'Harar'
-];
+import { DEFAULT_CITIES as BASE_CITIES } from '../../../constants/cities';
+
+const CITIES = ['All Cities', ...BASE_CITIES];
 
 const ViewSchedules = () => {
   const { t } = useTranslation();
@@ -216,7 +215,7 @@ const ViewSchedules = () => {
       {}
       <div className="flex justify-between items-center px-1">
         <span className="text-[0.82rem] font-extrabold text-slate-700">
-          {t('showing', 'Showing')} {sorted.length} {t('available trips', 'Available Schedule(s)')}
+          {t('showing', 'Showing')} {sorted.length} {t('available trips', 'Available Schedules')}
         </span>
         {dateFilter && (
           <span className="text-[0.74rem] bg-sky-100 text-sky-700 py-0.5 px-2 rounded-full font-bold">
@@ -229,14 +228,14 @@ const ViewSchedules = () => {
       {loading ? (
         <div className="bg-white rounded-[14px] border border-slate-200 p-10 text-center text-slate-400">
           <FaBus className="text-4xl mb-2.5 text-slate-300 mx-auto" />
-          <p className="font-bold m-0">Loading available bus schedules...</p>
+          <p className="font-bold m-0">{t('schedules.loadingSchedules', 'Loading available bus schedules...')}</p>
         </div>
       ) : sorted.length === 0 ? (
         <div className="bg-white rounded-[14px] border border-slate-200 p-10 text-center text-slate-500">
           <FaCalendarAlt className="text-4xl mb-2.5 text-slate-300 mx-auto" />
-          <p className="font-extrabold m-0 mb-1.5 text-slate-900">No matching bus schedules found</p>
+          <p className="font-extrabold m-0 mb-1.5 text-slate-900">{t('schedules.noMatching', 'No matching bus schedules found')}</p>
           <p className="text-[0.78rem] m-0 text-slate-400">
-            Try changing the departure date, selecting "All Cities", or resetting your filters.
+            {t('schedules.noMatchingHint', 'Try changing the departure date, selecting "All Cities", or resetting your filters.')}
           </p>
         </div>
       ) : (
@@ -304,7 +303,7 @@ const ViewSchedules = () => {
 
                     <div className="mt-1.5 pt-1.5 border-t border-slate-200 text-[0.7rem] text-slate-600 flex justify-between">
                       <span>📅 {t('date', 'Date')}: <strong>{sch.date || t('Today', 'Today')}</strong></span>
-                      <span>{t('boarding station', 'Boarding')}: <strong>{sch.pickupStation || sch.route?.pickupStation || 'Central Terminal'}</strong></span>
+                      <span>{t('boarding station', 'Boarding')}: <strong>{sch.boardingTerminal || sch.pickupStation || sch.route?.pickupStation || 'Central Terminal'}</strong></span>
                     </div>
                   </div>
                 </div>

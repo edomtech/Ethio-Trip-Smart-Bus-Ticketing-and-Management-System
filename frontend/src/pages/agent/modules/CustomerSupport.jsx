@@ -108,9 +108,6 @@ const CustomerSupport = () => {
           <h2 className="m-0 mb-1 text-[1.4rem] font-black text-slate-900">
             {t('agent.customerSupportDesk', 'Customer Support Desk')}
           </h2>
-          <p className="m-0 text-slate-500 text-[0.85rem]">
-            {t('agent.customerSupportDeskSub', 'Manage passenger inquiries, questions, and support message threads for your company')}
-          </p>
         </div>
         <button
           onClick={fetchTickets}
@@ -160,7 +157,7 @@ const CustomerSupport = () => {
             statusFilter === 'CLOSED' ? 'bg-blue-50 border-blue-500' : 'bg-white border-slate-200 hover:border-slate-300'
           }`}
         >
-          <div className="text-[0.72rem] font-extrabold text-slate-500 uppercase">{t('agent.closedResolved', 'Closed / Resolved')}</div>
+          <div className="text-[0.72rem] font-extrabold text-slate-500 uppercase">{t('agent.closedResolved', 'Closed')}</div>
           <div className="text-[1.6rem] font-black text-slate-600 my-1">{closedCount}</div>
           <div className="text-[0.72rem] text-slate-500">{t('agent.completedInquiries', 'Completed inquiries')}</div>
         </div>
@@ -185,7 +182,7 @@ const CustomerSupport = () => {
               className="p-2 rounded-lg border border-slate-300 text-[0.85rem] focus:outline-none focus:border-blue-500"
             >
               <option value="all">{t('common.allStatuses', 'All Statuses')}</option>
-              <option value="OPEN">{t('agent.openNew', 'Open (New)')}</option>
+              <option value="OPEN">{t('agent.openNew', 'Open')}</option>
               <option value="IN_PROGRESS">{t('agent.inProgress', 'In Progress')}</option>
               <option value="ANSWERED">{t('agent.answered', 'Answered')}</option>
               <option value="CLOSED">{t('agent.closed', 'Closed')}</option>
@@ -256,7 +253,7 @@ const CustomerSupport = () => {
                   {selectedTicket.subject}
                 </h4>
                 <div className="text-[0.78rem] text-slate-500">
-                  {t('agent.from', 'From')}: <strong>{selectedTicket.passengerName}</strong> ({selectedTicket.passengerEmail || selectedTicket.passengerPhone || 'Passenger'})
+                  {t('agent.from', 'From')}: <strong>{selectedTicket.passengerName}</strong> · {selectedTicket.passengerEmail || selectedTicket.passengerPhone || 'Passenger'}
                   {selectedTicket.ticketNumber && ` • ${t('ticket.ticketNumber', 'Ticket')}: ${selectedTicket.ticketNumber}`}
                 </div>
               </div>
@@ -285,7 +282,7 @@ const CustomerSupport = () => {
               {(!selectedTicket.messages || selectedTicket.messages.length === 0) && (
                 <div className="self-start max-w-[80%] bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
                   <div className="text-[0.75rem] font-extrabold text-blue-600 mb-1">
-                    {selectedTicket.passengerName} ({t('passenger.passenger', 'Passenger')})
+                    {selectedTicket.passengerName}
                   </div>
                   <div className="text-[0.88rem] text-slate-800 leading-relaxed">
                     {selectedTicket.description}
@@ -308,7 +305,7 @@ const CustomerSupport = () => {
                     }`}
                   >
                     <div className={`text-[0.72rem] font-extrabold mb-1 ${isAgentOrStaff ? 'text-blue-200' : 'text-blue-600'}`}>
-                      {msg.senderName} {isAgentOrStaff ? `(${t('ticket agent', 'Ticket Agent / Admin')})` : `(${t('passenger.passenger', 'Passenger')})`}
+                      {msg.senderName} · {isAgentOrStaff ? t('ticket agent', 'Ticket Agent') : t('passenger.passenger', 'Passenger')}
                     </div>
                     <div className="text-[0.88rem] leading-relaxed whitespace-pre-wrap">
                       {msg.message}

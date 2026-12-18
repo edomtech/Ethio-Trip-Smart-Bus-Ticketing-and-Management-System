@@ -78,7 +78,7 @@ const DailyBookings = () => {
     {
       header: t('booking.seats', 'Seat No'),
       render: (b) => (
-        <span className="eb-badge eb-badge-vip bg-sky-100 text-sky-600">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.72rem] font-extrabold bg-sky-100 text-sky-700 border border-sky-200">
           {Array.isArray(b.selectedSeats) ? b.selectedSeats.join(', ') : b.selectedSeats || '01'}
         </span>
       ),
@@ -126,7 +126,7 @@ const DailyBookings = () => {
         const confirmed = !cancelled && isConfirmedBooking(b);
         const label = cancelled ? t('booking.cancelled', 'Cancelled') : confirmed ? t('booking.confirmed', 'Confirmed') : t('booking.pending', 'Pending');
         return (
-          <span className={`eb-badge ${confirmed ? 'eb-badge-active' : 'eb-badge-pending'}`}>
+          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.72rem] font-extrabold capitalize border ${confirmed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : cancelled ? 'bg-red-50 text-red-600 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
             {label}
           </span>
         );
@@ -135,15 +135,12 @@ const DailyBookings = () => {
   ];
 
   return (
-    <div className="mod-wrapper">
+    <div className="w-full">
       <div className="flex justify-between items-center mb-5 flex-wrap gap-3">
         <div>
           <h2 className="m-0 text-[1.35rem] font-black text-slate-900 flex items-center gap-2.5">
             <FaCalendarDay className="text-eb-green" /> {t('agent.dailyManifest', 'Daily Departure Manifest')}
           </h2>
-          <p className="mt-1 mb-0 text-[0.84rem] text-slate-500">
-            {t('agent.dailyManifestSub', 'Passenger list, trip type & live boarding status for departures')}
-          </p>
         </div>
       </div>
 

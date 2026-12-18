@@ -36,24 +36,34 @@ import LanguageSelector from '../../components/LanguageSelector';
 import NotificationPanel from '../../components/NotificationPanel';
 import ThemeToggle from '../../components/ThemeToggle';
 
-const CountdownTimer = ({ expiresAt }) => {
+const CountdownTimer = ({ expiresAt, onExpire }) => {
   const [timeLeft, setTimeLeft] = useState('');
   const [isUrgent, setIsUrgent] = useState(false);
+  const expiredNotified = useRef(false);
 
   useEffect(() => {
+    expiredNotified.current = false;
     const update = () => {
       const diff = new Date(expiresAt) - Date.now();
-      if (diff <= 0) { setTimeLeft('Expired'); return; }
+      if (diff <= 0) {
+        setTimeLeft('Expired');
+        setIsUrgent(true);
+        if (!expiredNotified.current) {
+          expiredNotified.current = true;
+          if (typeof onExpire === 'function') onExpire();
+        }
+        return;
+      }
       const h = Math.floor(diff / 3600000);
       const m = Math.floor((diff % 3600000) / 60000);
       const s = Math.floor((diff % 60000) / 1000);
-      setIsUrgent(diff < 30 * 60 * 1000);
-      setTimeLeft(`${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`);
+      setIsUrgent(diff < 5 * 60 * 1000);
+      setTimeLeft(h > 0 ? `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s` : `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`);
     };
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, [expiresAt]);
+  }, [expiresAt, onExpire]);
 
   return (
     <span className={`font-mono font-black text-base py-0.5 px-2 rounded-md ${
@@ -626,14 +636,14 @@ const PassengerDashboard = () => {
                     </svg>
 
                     <div className="flex justify-between pl-[30px] pr-[15px] mt-1 text-[0.7rem] text-slate-400 font-semibold">
-                      <span>Jan</span>
-                      <span>Feb</span>
-                      <span>Mar</span>
-                      <span>Apr</span>
-                      <span>May</span>
-                      <span>Jun</span>
-                      <span>Jul</span>
-                      <span>Aug</span>
+                      <span>{t('months.jan', 'Jan')}</span>
+                      <span>{t('months.feb', 'Feb')}</span>
+                      <span>{t('months.mar', 'Mar')}</span>
+                      <span>{t('months.apr', 'Apr')}</span>
+                      <span>{t('months.may', 'May')}</span>
+                      <span>{t('months.jun', 'Jun')}</span>
+                      <span>{t('months.jul', 'Jul')}</span>
+                      <span>{t('months.aug', 'Aug')}</span>
                     </div>
                   </div>
                 </div>
@@ -787,7 +797,7 @@ const PassengerDashboard = () => {
                             <div className="flex items-center gap-1.5">
                               <span className="w-[7px] h-[7px] rounded-full bg-slate-300" />
                               <span className="text-slate-500">{t('passenger.others', 'Others')}</span>
-                              <strong className="ml-auto text-slate-900">Birr 0 (0%)</strong>
+                              <strong className="ml-auto text-slate-900">{t('common.birr', 'Birr')} 0 (0%)</strong>
                             </div>
                           </div>
                         </div>
@@ -909,16 +919,15 @@ const PassengerDashboard = () => {
 
           {activeTab === 'refunds' && <CancelBooking />}
 
-          {activeTab === 'assistant' && <AIAssistantPage />}
+          {activeTab === 'assistant' && <AIAssistantPage onSearchExtracted={() => setActiveTab('search')} />}
 
           {activeTab === 'reviews' && <ReviewsRatings />}
 
           {activeTab === 'notifications' && (
             <div className="bg-white rounded-[18px] p-[22px] border border-slate-200 max-w-[720px]">
-              <div className="flex justify-between items-center mb-[18px] border-b border-slate-100 pb-3 flex-wrap gap-2">
+              <div className="flex justify-between items-center mb-[18px] flex-wrap gap-2">
                 <div>
                   <h3 className="m-0 text-[1.15rem] font-black text-slate-900">{t('passenger.allNotifications', 'All Notifications')}</h3>
-                  <p className="mt-0.5 mb-0 text-[0.78rem] text-slate-500">{t('passenger.notificationsSubtitle', 'Trip reminders, booking alerts & payment receipts')}</p>
                 </div>
                 <div className="flex gap-2">
                   {notifications.length > 0 && (
@@ -995,7 +1004,7 @@ const PassengerDashboard = () => {
             <div className="max-w-[860px] mx-auto w-full">
               <div className="flex justify-between items-center mb-3 py-1 flex-wrap gap-2">
                 <span className="text-[0.9rem] font-extrabold text-slate-900">
-                  {t('passenger.myInquiries', 'My Support Inquiries')} ({supportThreads.length})
+                  {t('passenger.myInquiries', 'My Support Inquiries')}
                 </span>
                 <button
                   type="button"
@@ -1123,7 +1132,7 @@ const PassengerDashboard = () => {
                     <div className="flex-1 p-2.5 md:p-3 overflow-y-auto flex flex-col gap-1.5 bg-slate-50">
                       {(!selectedThread.messages || selectedThread.messages.length === 0) && (
                         <div className="self-end max-w-[85%] bg-[#078930] text-white py-[7px] px-[11px] rounded-[9px]">
-                          <div className="text-[0.62rem] font-extrabold text-green-200 mb-0.5">{t('passenger.youPassenger', 'You (Passenger)')}</div>
+                          <div className="text-[0.62rem] font-extrabold text-green-200 mb-0.5">{t('passenger.you', 'You')}</div>
                           <div className="text-[0.76rem] leading-snug">{selectedThread.description}</div>
                           <div className="text-[0.6rem] text-white/70 mt-0.5 text-right">
                             {new Date(selectedThread.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -1143,7 +1152,7 @@ const PassengerDashboard = () => {
                             }`}
                           >
                             <div className={`text-[0.62rem] font-extrabold mb-0.5 ${isPassenger ? 'text-green-200' : 'text-blue-600'}`}>
-                              {isPassenger ? t('passenger.youPassenger', 'You (Passenger)') : `${msg.senderName} (${t('passenger.supportDesk', 'Support')})`}
+                              {isPassenger ? t('passenger.you', 'You') : msg.senderName}
                             </div>
                             <div className="text-[0.76rem] leading-snug whitespace-pre-wrap">
                               {msg.message}
@@ -1193,6 +1202,10 @@ const PassengerDashboard = () => {
         <PaymentModal
           booking={activeBookingForPayment}
           onClose={() => setActiveBookingForPayment(null)}
+          onExpired={() => {
+            setActiveBookingForPayment(null);
+            fetchData();
+          }}
           onPaymentSuccess={handlePaymentSuccess}
         />
       )}
@@ -1214,7 +1227,7 @@ const PassengerDashboard = () => {
                   className="w-full py-[7px] px-2.5 rounded-[7px] border border-[1.5px] border-slate-300 text-[0.82rem] outline-none bg-white focus:border-green-500"
                 >
                   {companies.map((c) => (
-                    <option key={c._id} value={c._id}>{c.companyName} ({c.city})</option>
+                    <option key={c._id} value={c._id}>{c.companyName} — {c.city}</option>
                   ))}
                 </select>
               </div>
@@ -1230,8 +1243,8 @@ const PassengerDashboard = () => {
                   <option value="Ticket Query">{t('passenger.ticketQuery', 'Ticket Query')}</option>
                   <option value="Chapa Payment">{t('passenger.chapaPayment', 'Chapa Payment')}</option>
                   <option value="Cancellation & Refund">{t('passenger.cancellationRefund', 'Cancellation & Refund')}</option>
-                  <option value="Schedule / Route Query">{t('passenger.scheduleRouteQuery', 'Schedule / Route Query')}</option>
-                  <option value="Luggage / Lost Item">{t('passenger.luggageLostItem', 'Luggage / Lost Item')}</option>
+                  <option value="Schedule / Route Query">{t('passenger.scheduleRouteQuery', 'Schedule Query')}</option>
+                  <option value="Luggage / Lost Item">{t('passenger.luggageLostItem', 'Lost Luggage')}</option>
                   <option value="General Inquiry">{t('passenger.generalInquiry', 'General Inquiry')}</option>
                 </select>
               </div>
@@ -1249,7 +1262,7 @@ const PassengerDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-[0.74rem] font-bold mb-[3px] text-slate-700">{t('passenger.ticketNumberOptional', 'Ticket Number (Optional)')}</label>
+                <label className="block text-[0.74rem] font-bold mb-[3px] text-slate-700">{t('passenger.ticketNumber', 'Ticket Number')}</label>
                 <input
                   type="text"
                   placeholder=""
@@ -1260,7 +1273,7 @@ const PassengerDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-[0.74rem] font-bold mb-[3px] text-slate-700">{t('passenger.yourQuestionDetails', 'Your Question / Details *')}</label>
+                <label className="block text-[0.74rem] font-bold mb-[3px] text-slate-700">{t('passenger.yourQuestionDetails', 'Your Question *')}</label>
                 <textarea
                   rows={3}
                   required

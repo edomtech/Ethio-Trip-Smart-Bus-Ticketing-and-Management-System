@@ -16,11 +16,11 @@ const AdminProfile = () => {
   const [activeTab, setActiveTab] = useState('info');
 
   const [profileForm, setProfileForm] = useState({
-    name: user?.name || 'Abebe Girma',
-    email: user?.email || 'admin@ethiotrip.com',
-    phone: user?.phone || '+251 912 345 678',
-    company: user?.companyId?.companyName || 'Ethio Trip Transport',
-    employeeId: user?._id ? `ADM-${user._id.slice(-6).toUpperCase()}` : 'ADM-ZX8823',
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    company: user?.companyId?.companyName || '',
+    employeeId: user?._id ? `ADM-${user._id.slice(-6).toUpperCase()}` : '',
   });
 
   const [pwForm, setPwForm] = useState({ current: '', newPw: '', confirmPw: '' });
@@ -94,7 +94,7 @@ const AdminProfile = () => {
   const initial = (profileForm.name || 'A')[0].toUpperCase();
 
   return (
-    <div className="mod-wrapper">
+    <div className="w-full">
       <div className="flex items-center gap-[18px] mb-6 py-[18px] px-[22px] bg-white rounded-2xl border border-slate-200">
         <div className="relative shrink-0">
           <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-700 to-blue-600 text-white text-[1.4rem] font-black flex items-center justify-center overflow-hidden">
@@ -138,11 +138,8 @@ const AdminProfile = () => {
 
       {activeTab === 'info' && (
         <div className="bg-white rounded-[20px] py-7 px-8 border border-slate-200 shadow-[0_4px_20px_rgba(0,0,0,0.03)]">
-          <div className="mb-6 border-b border-slate-100 pb-3.5">
+          <div className="mb-6">
             <h3 className="m-0 text-[1.2rem] font-black text-slate-900">{t('admin.profileDetails', 'Administrator Profile Details')}</h3>
-            <p className="mt-1 text-[0.85rem] text-slate-500">
-              {t('admin.profileSub', 'Update your administrative account identity for Ethio Trip system')}
-            </p>
           </div>
 
           <form onSubmit={handleUpdateProfile}>
@@ -162,7 +159,7 @@ const AdminProfile = () => {
 
               <div>
                 <label className="block text-[0.8rem] font-extrabold text-slate-700 mb-2">
-                  <FaEnvelope className="text-blue-700 mr-1.5 inline" /> {t('forms.email', 'Email Address (Protected)')}
+                  <FaEnvelope className="text-blue-700 mr-1.5 inline" /> {t('forms.email', 'Email Address')}
                 </label>
                 <input
                   type="email"
@@ -170,9 +167,6 @@ const AdminProfile = () => {
                   disabled
                   className="w-full py-3 px-3.5 rounded-xl border-[1.5px] border-slate-200 bg-slate-50 text-slate-400 text-[0.92rem] cursor-not-allowed"
                 />
-                <span className="text-[0.72rem] text-slate-400 mt-1 inline-block">
-                  {t('admin.emailProtectedNotice', 'Email is immutable — contact Super Admin to change.')}
-                </span>
               </div>
 
               <div>
@@ -196,7 +190,7 @@ const AdminProfile = () => {
 
               <div>
                 <label className="block text-[0.8rem] font-extrabold text-slate-700 mb-2">
-                  <FaBuilding className="text-blue-700 mr-1.5 inline" /> {t('admin.busCompany', 'Bus Company / Operator')}
+                  <FaBuilding className="text-blue-700 mr-1.5 inline" /> {t('admin.busCompany', 'Bus Company')}
                 </label>
                 <input
                   type="text"
@@ -244,7 +238,7 @@ const AdminProfile = () => {
 
       {activeTab === 'security' && (
         <div className="bg-white rounded-[20px] py-7 px-8 border border-slate-200 shadow-[0_4px_20px_rgba(0,0,0,0.03)] max-w-[580px]">
-          <div className="mb-6 border-b border-slate-100 pb-3.5">
+          <div className="mb-6">
             <h3 className="m-0 text-[1.2rem] font-black text-slate-900">{t('auth.changePassword', 'Security & Password')}</h3>
             <p className="mt-1 text-[0.85rem] text-slate-500">
               {t('admin.securitySub', 'Keep your system administrator account protected')}

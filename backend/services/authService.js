@@ -6,26 +6,51 @@ const User = require('../models/User');
 const PendingRegistration = require('../models/PendingRegistration');
 const { ROLES, CANONICAL_ROLES } = require('../constants/roles');
 const emailService = require('./emailService');
+const { getJwtSecret } = require('../middleware/auth');
 
 
 const hashPassword = (plain) => bcrypt.hash(plain, 10);
 
 const PASSWORD_MIN_LENGTH = 8;
 
-
-const getJwtSecret = () => {
-  const secret = process.env.JWT_SECRET;
-  if (!secret || typeof secret !== 'string' || !secret.trim()) {
-    throw new Error('FATAL: JWT_SECRET environment variable is missing or empty.');
+const validatePasswordStrength = (password) => {
+  if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH) {
+    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters long`;
   }
-  return secret.trim();
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
+    return 'Password must include both uppercase and lowercase letters';
+  }
+  if (!/\d/.test(password)) {
+    return 'Password must include at least one number (0–9)';
+  }
+  if (!/[^A-Za-z0-9\s]/.test(password)) {
+    return 'Password must include at least one special symbol (e.g. @, #, !, $, %)';
+  }
+  return null;
 };
 
+const normalizeEthiopianPhone = (rawPhone) => {
+  if (!rawPhone || typeof rawPhone !== 'string') return null;
+  const cleaned = rawPhone.trim().replace(/[\s\-()]/g, '');
+  let local = null;
+  if (/^\+251([79]\d{8})$/.test(cleaned)) {
+    local = cleaned.slice(4);
+  } else if (/^251([79]\d{8})$/.test(cleaned)) {
+    local = cleaned.slice(3);
+  } else if (/^0([79]\d{8})$/.test(cleaned)) {
+    local = cleaned.slice(1);
+  } else if (/^([79]\d{8})$/.test(cleaned)) {
+    local = cleaned;
+  }
+  if (!local) return null;
+  return `+251${local}`;
+};
 
 const normalizeEmail = (email) => {
   if (typeof email !== 'string') return null;
   const normalized = email.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
+  if (normalized.includes('..')) return null;
+  return /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(normalized) ? normalized : null;
 };
 
 
@@ -212,9 +237,11 @@ const verifyOTPCode = async (email, otp) => {
       name: pending.name,
       email: pending.email,
       phone: pending.phone,
+      gender: pending.gender || '',
       nationalId: pending.nationalId,
       password: pending.password,
       city: pending.city,
+      country: pending.country || 'Ethiopia',
       role: ROLES.PASSENGER,
       isEmailVerified: true,
       otpHash: null,
@@ -242,9 +269,9 @@ const verifyOTPCode = async (email, otp) => {
 };
 
 
-const registerPassenger = async ({ name, email, phone, nationalId, password, city }) => {
-  if (!name || !email || !password) {
-    const err = new Error('Name, email, and password are required');
+const registerPassenger = async ({ name, email, phone, gender, nationalId, password, city, country }) => {
+  if (!name || !email || !password || !phone) {
+    const err = new Error('Name, email, Ethiopian phone number, and password are required');
     err.statusCode = 400;
     throw err;
   }
@@ -256,18 +283,40 @@ const registerPassenger = async ({ name, email, phone, nationalId, password, cit
     throw err;
   }
 
-  if (typeof password !== 'string' || password.length < PASSWORD_MIN_LENGTH) {
-    const err = new Error(`Password must be at least ${PASSWORD_MIN_LENGTH} characters`);
+  const normalizedPhone = normalizeEthiopianPhone(phone);
+  if (!normalizedPhone) {
+    const err = new Error('Please provide a valid Ethiopian phone number (+251 9XXXXXXXX or +251 7XXXXXXXX).');
     err.statusCode = 400;
     throw err;
   }
 
-  const safeName = typeof name === 'string' ? name.trim() : '';
-  if (!safeName) {
-    const err = new Error('Name is required');
+  const passwordErr = validatePasswordStrength(password);
+  if (passwordErr) {
+    const err = new Error(passwordErr);
     err.statusCode = 400;
     throw err;
   }
+
+  const safeName = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
+  if (!safeName || !/^[\p{L}]+(?:\s+[\p{L}]+)+$/u.test(safeName)) {
+    const err = new Error('Please enter both your first name and last name using letters only');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const safeNationalId = optionalString(nationalId) || '';
+  if (!safeNationalId || !/^\d{4,20}$/.test(safeNationalId)) {
+    const err = new Error('National ID is required and must contain 4 to 20 digits only');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!['Male', 'Female'].includes(gender)) {
+    const err = new Error('Please select Male or Female for gender');
+    err.statusCode = 400;
+    throw err;
+  }
+  const safeGender = gender;
 
   const existingUser = await User.findOne({ email: normalizedEmail });
   if (existingUser && existingUser.isEmailVerified) {
@@ -287,10 +336,12 @@ const registerPassenger = async ({ name, email, phone, nationalId, password, cit
     {
       name: safeName,
       email: normalizedEmail,
-      phone: optionalString(phone) || '',
-      nationalId: optionalString(nationalId) || '',
+      phone: normalizedPhone,
+      gender: safeGender,
+      nationalId: safeNationalId,
       password: hashedPassword,
       city: optionalString(city) || 'Addis Ababa',
+      country: optionalString(country) || 'Ethiopia',
       otpHash: hashedOtp,
       otpExpiresAt: expiresAt,
       otpAttempts: 0,
@@ -518,8 +569,9 @@ const changeUserPassword = async (userId, currentPassword, newPassword) => {
     throw err;
   }
 
-  if (newPassword.length < PASSWORD_MIN_LENGTH) {
-    const err = new Error(`New password must be at least ${PASSWORD_MIN_LENGTH} characters long`);
+  const passwordErr = validatePasswordStrength(newPassword);
+  if (passwordErr) {
+    const err = new Error(passwordErr);
     err.statusCode = 400;
     throw err;
   }
@@ -677,6 +729,17 @@ const sendPasswordResetOTP = async (email) => {
     throw err;
   }
 
+  if (user.resetPasswordOtpLastSentAt) {
+    const elapsed = Date.now() - new Date(user.resetPasswordOtpLastSentAt).getTime();
+    const cooldownMs = 60 * 1000;
+    if (elapsed < cooldownMs) {
+      const waitSeconds = Math.ceil((cooldownMs - elapsed) / 1000);
+      const err = new Error(`Please wait ${waitSeconds} seconds before requesting another password reset code.`);
+      err.statusCode = 429;
+      throw err;
+    }
+  }
+
   const otpNumber = crypto.randomInt(100000, 1000000);
   const otp = otpNumber.toString();
   const hashedOtp = hashOtp(otp);
@@ -685,11 +748,16 @@ const sendPasswordResetOTP = async (email) => {
   user.resetPasswordOtpHash = hashedOtp;
   user.resetPasswordOtpExpiresAt = expiresAt;
   user.resetPasswordOtpAttempts = 0;
+  user.resetPasswordOtpLastSentAt = new Date();
   await user.save();
+
+  if (process.env.LOG_OTP_IN_CONSOLE === 'true' && process.env.NODE_ENV !== 'production') {
+    console.log(`[AuthService] [DEV] Password reset OTP for ${normalizedEmail}: ${otp}`);
+  }
 
   let emailSent = false;
   try {
-    const res = await emailService.sendOtpEmail(normalizedEmail, otp, user.name);
+    const res = await emailService.sendOtpEmail(normalizedEmail, otp, user.name, { purpose: 'password_reset' });
     emailSent = res?.sent === true;
   } catch (err) {
     console.error('[AuthService] sendPasswordResetOTP delivery error:', err.message);
@@ -754,7 +822,12 @@ const verifyPasswordResetOTP = async (email, otp) => {
   if (!isMatch) {
     user.resetPasswordOtpAttempts = (user.resetPasswordOtpAttempts || 0) + 1;
     await user.save();
-    const err = new Error('Invalid verification code.');
+    const remaining = 5 - user.resetPasswordOtpAttempts;
+    const err = new Error(
+      remaining > 0
+        ? `Invalid verification code. You have ${remaining} attempt(s) remaining.`
+        : 'Invalid verification code. Maximum attempts reached. Please request a new code.'
+    );
     err.statusCode = 400;
     throw err;
   }
@@ -773,8 +846,9 @@ const resetUserPassword = async (email, otp, newPassword) => {
     throw err;
   }
 
-  if (newPassword.length < PASSWORD_MIN_LENGTH) {
-    const err = new Error(`Password must be at least ${PASSWORD_MIN_LENGTH} characters long`);
+  const passwordErr = validatePasswordStrength(newPassword);
+  if (passwordErr) {
+    const err = new Error(passwordErr);
     err.statusCode = 400;
     throw err;
   }
@@ -802,9 +876,25 @@ const resetUserPassword = async (email, otp, newPassword) => {
     throw err;
   }
 
+  if (user.resetPasswordOtpAttempts >= 5) {
+    user.resetPasswordOtpHash = null;
+    user.resetPasswordOtpExpiresAt = null;
+    await user.save();
+    const err = new Error('Too many invalid attempts. Please request a new verification code.');
+    err.statusCode = 429;
+    throw err;
+  }
+
   const isMatch = compareOtp(otp, user.resetPasswordOtpHash);
   if (!isMatch) {
-    const err = new Error('Invalid verification code.');
+    user.resetPasswordOtpAttempts = (user.resetPasswordOtpAttempts || 0) + 1;
+    await user.save();
+    const remaining = 5 - user.resetPasswordOtpAttempts;
+    const err = new Error(
+      remaining > 0
+        ? `Invalid verification code. You have ${remaining} attempt(s) remaining.`
+        : 'Invalid verification code. Maximum attempts reached. Please request a new code.'
+    );
     err.statusCode = 400;
     throw err;
   }
@@ -813,6 +903,7 @@ const resetUserPassword = async (email, otp, newPassword) => {
   user.resetPasswordOtpHash = null;
   user.resetPasswordOtpExpiresAt = null;
   user.resetPasswordOtpAttempts = 0;
+  user.resetPasswordOtpLastSentAt = null;
   await user.save();
 
   return {
@@ -826,6 +917,9 @@ module.exports = {
   signToken,
   hashOtp,
   compareOtp,
+  normalizeEmail,
+  normalizeEthiopianPhone,
+  validatePasswordStrength,
   sendVerificationOTP,
   verifyOTPCode,
   sendPasswordResetOTP,

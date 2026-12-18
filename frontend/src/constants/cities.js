@@ -1,0 +1,15 @@
+export const DEFAULT_CITIES = [
+  'Addis Ababa',
+  'Dire Dawa',
+  'Mekelle',
+  'Hawassa',
+  'Bahir Dar',
+  'Gondar',
+  'Jimma',
+  'Jijiga',
+  'Adama',
+  'Dessie',
+  'Arba Minch',
+  'Shashamane',
+  'Harar',
+];

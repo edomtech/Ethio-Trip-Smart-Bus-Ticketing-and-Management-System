@@ -119,6 +119,9 @@ app.use('/api/auth/send-otp', otpLimiter);
 app.use('/api/auth/resend-otp', otpLimiter);
 app.use('/api/auth/verify-otp', otpLimiter);
 app.use('/api/auth/verify-email', otpLimiter);
+app.use('/api/auth/forgot-password', otpLimiter);
+app.use('/api/auth/verify-reset-otp', otpLimiter);
+app.use('/api/auth/reset-password', otpLimiter);
 
 const healthHandler = (req, res) => {
   const dbConnected = getIsConnected();

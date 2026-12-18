@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaBus, FaSearch, FaFilter } from 'react-icons/fa';
+import { FaBus, FaSearch, FaFilter, FaInfoCircle, FaCheckCircle, FaTimes, FaChair, FaArrowRight, FaWifi, FaTv, FaPlug, FaSnowflake } from 'react-icons/fa';
 import MainLayout from '../layouts/MainLayout';
 import { busAPI } from '../utils/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useTranslation } from '../i18n';
+import { getBusTypeSpec, getBusFeatures } from '../constants/busTypes';
 
 const COMPANY_BUS_IMAGES = {
   'Selam Bus Line': '/images/selam_bus.png',
@@ -22,14 +23,14 @@ const COMPANY_BUS_IMAGES = {
 const FALLBACK_BUSES = [
   {
     _id: 'b1',
-    busNumber: 'Selam Luxury Coach (VIP-01)',
+    busNumber: 'Selam VIP Coach',
     plateNumber: '3-A10101-ET',
     type: 'VIP',
     capacity: 45,
     image: '/images/selam_bus.png',
     companyId: { companyName: 'Selam Bus Line', rating: 4.9, logo: '/logos/selam_bus.png' },
     status: 'active',
-    features: ['WiFi', 'Air Conditioning', 'Leather Recliner', 'USB Charging'],
+    features: ['WiFi', 'USB Charger', 'TV', 'AC', 'Leather Recliner'],
   },
   {
     _id: 'b2',
@@ -40,7 +41,7 @@ const FALLBACK_BUSES = [
     image: '/images/sky_bus_real.webp',
     companyId: { companyName: 'Sky Bus Line', rating: 4.8, logo: '/logos/sky_bus.png' },
     status: 'active',
-    features: ['Air Conditioning', 'WiFi', 'USB Charging', 'Water'],
+    features: ['WiFi', 'USB Charger', 'TV', 'AC', 'Water'],
   },
   {
     _id: 'b3',
@@ -51,7 +52,7 @@ const FALLBACK_BUSES = [
     image: '/images/zemen_bus.png',
     companyId: { companyName: 'Zemen Bus', rating: 4.8, logo: '/logos/zemen_bus.png' },
     status: 'active',
-    features: ['WiFi', 'Air Conditioning', 'Coffee/Tea', 'Extra Legroom'],
+    features: ['WiFi', 'Power Outlet', 'TV', 'AC', 'Coffee & Tea'],
   },
   {
     _id: 'b4',
@@ -62,7 +63,7 @@ const FALLBACK_BUSES = [
     image: '/images/abay_bus.png',
     companyId: { companyName: 'Abay Bus', rating: 4.5, logo: '/logos/abay_bus.png' },
     status: 'active',
-    features: ['Air Conditioning', 'Water', 'USB Charging'],
+    features: ['AC', 'Recliner Seat', 'Luggage Space', 'Water'],
   },
   {
     _id: 'b5',
@@ -73,15 +74,24 @@ const FALLBACK_BUSES = [
     image: '/images/habesha_bus.png',
     companyId: { companyName: 'Habesha Bus', rating: 4.6, logo: '/logos/habesha_bus.png' },
     status: 'active',
-    features: ['Air Conditioning', 'USB Charging', 'Water', 'TV'],
+    features: ['WiFi', 'USB Charger', 'TV', 'AC', 'Water'],
   },
 ];
 
 const TYPE_COLORS = {
-  VIP:       'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
-  Luxury:    'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300',
-  Executive: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-  Standard:  'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+  VIP:       'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300/70',
+  Luxury:    'bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-300/70',
+  Executive: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-300/70',
+  Standard:  'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border border-slate-300/70',
+};
+
+const getFeatureIcon = (feature) => {
+  const f = String(feature || '').toLowerCase();
+  if (f.includes('wifi')) return <FaWifi className="text-emerald-600 dark:text-emerald-400 shrink-0" />;
+  if (f.includes('tv') || f.includes('entertainment')) return <FaTv className="text-emerald-600 dark:text-emerald-400 shrink-0" />;
+  if (f.includes('charger') || f.includes('cable') || f.includes('usb') || f.includes('power') || f.includes('outlet')) return <FaPlug className="text-emerald-600 dark:text-emerald-400 shrink-0" />;
+  if (f.includes('ac') || f.includes('air') || f.includes('climate')) return <FaSnowflake className="text-emerald-600 dark:text-emerald-400 shrink-0" />;
+  return <FaCheckCircle className="text-emerald-600 dark:text-emerald-400 shrink-0" />;
 };
 
 const BusesPage = () => {
@@ -93,15 +103,16 @@ const BusesPage = () => {
   const [selectedType, setSelectedType] = useState('all');
   const [selectedCompany, setSelectedCompany] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [detailBus, setDetailBus] = useState(null);
 
   useEffect(() => {
     const loadBuses = async () => {
       setLoading(true);
       try {
         const data = await busAPI.getPublic().catch(() => []);
-        setBuses(data && data.length > 0 ? data : FALLBACK_BUSES);
+        setBuses(Array.isArray(data) ? data : []);
       } catch {
-        setBuses(FALLBACK_BUSES);
+        setBuses([]);
       } finally {
         setLoading(false);
       }
@@ -109,7 +120,7 @@ const BusesPage = () => {
     loadBuses();
   }, []);
 
-  const displayBuses = buses && buses.length > 0 ? buses : FALLBACK_BUSES;
+  const displayBuses = buses;
 
   const companies = [...new Set(displayBuses.map(b => b.companyId?.companyName).filter(Boolean))];
 
@@ -137,14 +148,13 @@ const BusesPage = () => {
     const searchStr = `${bus.busNumber || ''} ${compName || ''}`.toLowerCase();
     if (searchStr.includes('selam')) return '/images/selam_bus.png';
     if (searchStr.includes('sky')) return '/images/sky_bus_real.webp';
-    if (searchStr.includes('ethio')) return '/images/sky_bus_real.webp';
     if (searchStr.includes('zemen')) return '/images/zemen_bus.png';
     if (searchStr.includes('abay')) return '/images/abay_bus.png';
     if (searchStr.includes('habesha')) return '/images/habesha_bus.png';
-    return '/images/selam_bus.png';
+    return '/images/hero_bus_clean.jpg';
   };
 
-  const handleBook = (bus) => {
+  const handleBook = () => {
     if (!user) { navigate('/login'); }
     else navigate('/passenger/dashboard');
   };
@@ -153,22 +163,12 @@ const BusesPage = () => {
     <MainLayout>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 font-poppins text-slate-900 dark:text-slate-100 transition-colors duration-200">
 
-        {}
-        <div className="flex items-center gap-3.5 mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shrink-0">
-            <FaBus />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white m-0">
-              {t('buses.title', 'Ethiopian Bus Fleet & Operators')}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0 mt-0.5">
-              {t('buses.subtitle', 'Browse luxury coaches, executive buses, and scheduled express vehicles across participating transport providers.')}
-            </p>
-          </div>
+        <div className="mb-6">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white m-0 tracking-tight">
+            {t('buses.title', 'Ethiopian Bus Fleet & Operators')}
+          </h1>
         </div>
 
-        {}
         <section className="flex flex-col md:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm mb-8">
           <div className="relative flex items-center w-full md:w-80">
             <FaSearch className="absolute left-3.5 text-slate-400 text-xs pointer-events-none" />
@@ -213,7 +213,6 @@ const BusesPage = () => {
           </div>
         </section>
 
-        {}
         <section>
           {loading ? (
             <div className="text-center py-16 text-slate-400">
@@ -228,33 +227,77 @@ const BusesPage = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filtered.map(bus => {
                 const typeStyle = TYPE_COLORS[bus.type] || TYPE_COLORS.Standard;
+                const features = getBusFeatures(bus);
                 return (
                   <div
                     key={bus._id}
-                    className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
+                    className="group bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-emerald-500/40 hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between"
                   >
-                    {}
                     <div className="relative h-52 bg-slate-900 overflow-hidden">
                       <img
                         src={getBusImage(bus)}
                         alt={`${bus.companyId?.companyName || 'Bus'} – ${bus.busNumber}`}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         onError={e => { e.target.src = '/images/selam_bus.png'; }}
                       />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
                       <span
-                        className={`absolute top-3 right-3 text-xs font-extrabold px-2.5 py-1 rounded-full shadow-md ${typeStyle || 'bg-slate-100 text-slate-700'}`}
+                        className={`absolute top-3 right-3 text-xs font-extrabold px-3 py-1 rounded-full shadow-md backdrop-blur-sm ${typeStyle}`}
                       >
                         {t(`buses.${bus.type?.toLowerCase()}`, bus.type)}
                       </span>
+                      {bus.capacity && (
+                        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 text-[11px] font-bold text-white bg-slate-950/65 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-white/15">
+                          <FaChair className="text-emerald-400" /> {bus.capacity} {t('seats', 'seats')}
+                        </span>
+                      )}
                     </div>
 
-                    {}
-                    <div className="p-5">
-                      <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg mb-3">
-                        <FaBus />
-                        <span>{bus.companyId?.companyName || 'Inter-City Operator'}</span>
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div>
+                      <div className="flex items-center gap-2 mb-2.5">
+                        {bus.companyId?.logo ? (
+                          <img
+                            src={bus.companyId.logo}
+                            alt={bus.companyId.companyName}
+                            className="w-6 h-6 rounded-md object-contain bg-white border border-slate-200 p-0.5 shrink-0"
+                            onError={(e) => { e.target.style.display = 'none'; }}
+                          />
+                        ) : null}
+                        <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg">
+                          <FaBus />
+                          <span>{bus.companyId?.companyName || 'Inter-City Operator'}</span>
+                        </div>
                       </div>
-                      <h3 className="text-base font-black text-slate-900 dark:text-white m-0">{bus.busNumber}</h3>
+                        <h3 className="text-base font-black text-slate-900 dark:text-white m-0">{bus.busNumber}</h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-3">
+                          {getBusTypeSpec(bus.type).tagline}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {features.map((feat) => (
+                            <span
+                              key={feat}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700"
+                            >
+                              {getFeatureIcon(feat)}
+                              <span>{feat}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                          {features.length} {t('buses.featuresIncluded', 'features')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDetailBus(bus)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-xs font-extrabold cursor-pointer shadow-sm shadow-emerald-600/25 transition-all"
+                        >
+                          <FaInfoCircle /> {t('buses.detail', 'Detail')}
+                        </button>
+                      </div>
                     </div>
 
                   </div>
@@ -263,6 +306,105 @@ const BusesPage = () => {
             </div>
           )}
         </section>
+
+        {detailBus && (() => {
+          const spec = getBusTypeSpec(detailBus.type);
+          const features = getBusFeatures(detailBus);
+          return (
+            <div
+              onClick={() => setDetailBus(null)}
+              className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center z-[1000] p-4"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 dark:border-slate-800"
+              >
+                <div className="relative h-52 bg-slate-900 overflow-hidden">
+                  <img
+                    src={getBusImage(detailBus)}
+                    alt={`${detailBus.companyId?.companyName || 'Bus'} – ${detailBus.busNumber}`}
+                    className="w-full h-full object-cover"
+                    onError={(e) => { e.target.src = '/images/selam_bus.png'; }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+                  <button
+                    type="button"
+                    onClick={() => setDetailBus(null)}
+                    aria-label="Close detail modal"
+                    className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white flex items-center justify-center cursor-pointer transition-colors"
+                  >
+                    <FaTimes />
+                  </button>
+                  <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3 flex-wrap">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 uppercase tracking-wider">
+                        <FaBus /> {detailBus.companyId?.companyName || 'Inter-City Operator'}
+                      </span>
+                      <h2 className="text-xl font-black text-white m-0">{detailBus.busNumber}</h2>
+                    </div>
+                    <span className={`text-xs font-extrabold px-3 py-1 rounded-full border shadow-sm ${spec.badgeClass}`}>
+                      {t(`buses.${(detailBus.type || 'standard').toLowerCase()}`, detailBus.type || 'Standard')}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-6 space-y-5">
+                  <div className="grid grid-cols-3 gap-2.5">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">{t('buses.type', 'Type')}</div>
+                      <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{detailBus.type || 'Standard'}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">{t('buses.capacity', 'Seats')}</div>
+                      <div className="text-sm font-black text-slate-900 dark:text-white mt-0.5">{detailBus.capacity || 45}</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                      <div className="text-[10px] font-bold uppercase text-slate-400">{t('buses.plateNumber', 'Plate')}</div>
+                      <div className="text-xs font-black font-mono text-slate-900 dark:text-white mt-1 truncate">{detailBus.plateNumber || 'ET'}</div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 m-0 mb-2.5">
+                      {t('buses.whatIncluded', 'Onboard Features')}
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {features.map((feat) => (
+                        <div
+                          key={feat}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold text-slate-800 dark:text-slate-100"
+                        >
+                          {getFeatureIcon(feat)}
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setDetailBus(null)}
+                      className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      {t('common.close', 'Close')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDetailBus(null);
+                        handleBook();
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 shadow-md shadow-emerald-600/25 transition-all"
+                    >
+                      {t('landing.bookNow', 'Book Now')} <FaArrowRight />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
       </div>
     </MainLayout>

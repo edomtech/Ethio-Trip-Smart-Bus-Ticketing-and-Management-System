@@ -189,9 +189,12 @@ export const uploadAPI = {
 
 export const discountAPI = {
   getPublic: () => API.get('/discounts/public').then((r) => r.data),
+  getByCompany: (companyId) => API.get(`/discounts/company/${companyId}`).then((r) => r.data),
+  validate: (data) => API.post('/discounts/validate', data).then((r) => r.data),
   getAll: (params) => API.get('/discounts', { params }).then((r) => r.data),
   create: (data) => API.post('/discounts', data).then((r) => r.data),
   update: (id, data) => API.put(`/discounts/${id}`, data).then((r) => r.data),
+  toggle: (id) => API.patch(`/discounts/${id}/toggle`).then((r) => r.data),
   delete: (id) => API.delete(`/discounts/${id}`).then((r) => r.data),
 };
 

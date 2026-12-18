@@ -55,6 +55,7 @@ const bookingSchema = new mongoose.Schema({
   },
 
   paymentMethod:      { type: String, default: 'chapa' },
+  bookingChannel:     { type: String, enum: ['online', 'walk_in', 'phone_call', 'counter'], default: 'online' },
   receiptImage:       { type: String, default: '' },
   receiptUploadedAt:  { type: Date },
   receiptStatus:      { 

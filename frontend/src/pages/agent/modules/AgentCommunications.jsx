@@ -129,9 +129,6 @@ const AgentCommunications = () => {
         <h1 className="text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
           <FaEnvelope className="text-emerald-600" /> {t('agent.passengerMessages', 'Passenger Messages')}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {t('agent.passengerMessagesSub', 'Send messages, refund inquiries, trip updates and important notices to passengers of your company.')}
-        </p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
